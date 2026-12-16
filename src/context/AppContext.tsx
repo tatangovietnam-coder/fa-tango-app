@@ -17,6 +17,7 @@ import {
   UserRole,
 } from "@/lib/types";
 import { getTranslation } from "@/lib/i18n";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import {
   DEMO_STUDENT,
   SEED_CLASSES,
@@ -203,6 +204,83 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (darkMode) root.classList.add("dark");
     else root.classList.remove("dark");
   }, [darkMode]);
+
+  // Live Supabase Sync: fetch active packages, promotions & studio bank settings on load
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [{ data: pkgRows }, { data: promoRows }, { data: settingsRow }] =
+          await Promise.all([
+            supabase.from("packages").select("*").order("sort_order", { ascending: true }),
+            supabase.from("promotions").select("*").eq("is_active", true),
+            supabase.from("studio_settings").select("*").eq("id", 1).maybeSingle(),
+          ]);
+
+        if (cancelled) return;
+
+        if (pkgRows && pkgRows.length > 0) {
+          setPackages(
+            pkgRows.map((r) => ({
+              id: r.id,
+              code: r.code,
+              category: r.category,
+              nameVi: r.name_vi,
+              nameEn: r.name_en,
+              priceVnd: r.price_vnd,
+              effectiveRateVnd: r.effective_rate_vnd,
+              savingsPercent: r.savings_percent ? Number(r.savings_percent) : undefined,
+              credits: r.credits,
+              durationDays: r.duration_days,
+              validityVi: r.validity_vi,
+              validityEn: r.validity_en,
+              bestForVi: r.best_for_vi,
+              bestForEn: r.best_for_en,
+              freezeDaysAllowed: r.freeze_days_allowed ?? 0,
+              oneTimeOnly: Boolean(r.one_time_only),
+              badgeVi: r.badge_vi ?? undefined,
+              badgeEn: r.badge_en ?? undefined,
+              isPopular: Boolean(r.is_popular),
+              isActive: Boolean(r.is_active),
+              sortOrder: r.sort_order ?? 0,
+            }))
+          );
+        }
+
+        if (promoRows && promoRows.length > 0) {
+          setPromotions(
+            promoRows.map((p) => ({
+              id: p.id,
+              code: p.code,
+              titleVi: p.title_vi,
+              titleEn: p.title_en,
+              discountType: p.discount_type,
+              discountValue: p.discount_value,
+              validUntil: p.valid_until,
+              isActive: Boolean(p.is_active),
+            }))
+          );
+        }
+
+        if (settingsRow) {
+          setStudioSettings({
+            studioName: settingsRow.studio_name,
+            venueName: settingsRow.venue_name,
+            venueAddress: settingsRow.venue_address,
+            bankId: settingsRow.bank_id,
+            bankAccountNo: settingsRow.bank_account_no,
+            bankAccountName: settingsRow.bank_account_name,
+          });
+        }
+      } catch {
+        // Fallback smoothly to local seed data
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const setRole = (nextRole: UserRole) => {
     setRoleState(nextRole);
