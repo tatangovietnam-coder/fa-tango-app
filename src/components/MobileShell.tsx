@@ -89,7 +89,9 @@ export default function MobileShell() {
       <header className="mast">
         <div className="wrap flex h-full items-center justify-between gap-2">
           <button className="brand" onClick={() => go("home")}>
-            <img src="/mark.svg" alt="" />
+            <span className="dancers">
+              <img src="/ta-tango.jpg" alt="" />
+            </span>
             Ta.Tango
           </button>
           <nav className="hidden items-center gap-9 text-sm font-semibold md:flex">

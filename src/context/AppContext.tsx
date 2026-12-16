@@ -252,73 +252,52 @@ function useStudio() {
   ) => {
     if (!db) return "Supabase chưa được cấu hình.";
     const creds = { email: email.trim().toLowerCase(), password };
-    const { data, error } = signup
-      ? await db.auth.signUp({
-          ...creds,
-          options: {
-            emailRedirectTo: location.origin,
-            data: {
-              full_name: signup.fullName.trim(),
-              phone: signup.phone.replace(/[\s.-]/g, ""),
-              birthday: signup.birthday,
-            },
-          },
-        })
-      : await db.auth.signInWithPassword(creds);
-    if (error) {
-      if (
-        error.code === "over_email_send_rate_limit" ||
-        /email rate limit exceeded/i.test(error.message)
-      ) {
+    if (signup) {
+      const { data, error } = await db.functions.invoke("ta-register", {
+        body: { ...creds, ...signup },
+      });
+      if (error || data?.code !== "created") {
+        const status = error?.context?.status;
+        if (status === 409)
+          return vi
+            ? "Email đã có tài khoản. Hãy chọn Đăng nhập."
+            : "Already registered. Please sign in.";
+        if (status === 429)
+          return vi
+            ? "Quá nhiều yêu cầu. Hãy thử lại sau 10 phút."
+            : "Too many attempts. Try again in 10 minutes.";
+        if (status === 422)
+          return vi
+            ? "Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte."
+            : "Use at least 8 characters and up to 72 bytes.";
+        if (status === 400)
+          return vi
+            ? "Kiểm tra email, họ tên, số điện thoại và ngày sinh."
+            : "Check email, name, phone and birthday.";
         return vi
-          ? "Ta.Tango đã chạm giới hạn gửi email xác nhận. Vui lòng chờ khoảng 1 giờ rồi thử đăng ký lại một lần. Nếu vẫn lỗi, hãy liên hệ Ta.Tango."
-          : "Ta.Tango has reached its confirmation email limit. Please wait about an hour before trying once more. Contact Ta.Tango if this continues.";
+          ? "Chưa thể tạo tài khoản. Hãy kiểm tra kết nối rồi thử lại."
+          : "Registration unavailable. Check your connection and retry.";
       }
-      if (error.status === 429 || error.code === "over_request_rate_limit")
-        return vi
-          ? "Có quá nhiều yêu cầu. Hãy chờ vài phút rồi thử lại."
-          : "Too many requests. Wait a few minutes and try again.";
-      if (error.code === "email_not_confirmed")
-        return vi
-          ? "Hãy mở email xác nhận của Ta.Tango và bấm vào liên kết trước khi đăng nhập. Kiểm tra cả mục Thư rác."
-          : "Confirm your email before signing in. Check your spam folder as well.";
-      if (
-        error.code === "email_address_not_authorized" ||
-        error.code === "email_address_not_allowed"
-      )
-        return vi
-          ? "Hệ thống chưa thể gửi thư xác nhận tới địa chỉ này. Hãy liên hệ Ta.Tango để kiểm tra dịch vụ gửi email."
-          : "Confirmation email is unavailable for this address. Contact Ta.Tango.";
-      if (error.code === "weak_password")
-        return vi
-          ? "Hãy chọn mật khẩu dài hơn, khó đoán và chưa dùng ở nơi khác."
-          : "Choose a longer, unique password that is hard to guess.";
-      if (
-        error.code === "email_address_invalid" ||
-        error.code === "email_address_not_validated"
-      )
-        return vi
-          ? "Vui lòng kiểm tra lại địa chỉ email."
-          : "Please check the email address.";
-      if (error.code === "user_already_exists" || error.code === "email_exists")
-        return vi
-          ? "Email đã đăng ký. Vui lòng đăng nhập."
-          : "Email already registered. Please sign in.";
-      if (!signup && error.code === "invalid_credentials")
-        return vi
-          ? "Email hoặc mật khẩu chưa đúng."
-          : "Incorrect email or password.";
-      const reason = error.code || error.status;
-      const message = vi
-        ? "Chưa thể hoàn tất yêu cầu. Vui lòng thử lại sau hoặc liên hệ Ta.Tango."
-        : "Unable to finish this request. Try later or contact Ta.Tango.";
-      return reason ? message + " (" + reason + ")" : message;
     }
-    if (!data.session) {
-      setAuthModalMode("login");
+    const { data, error } = await db.auth.signInWithPassword(creds);
+    if (error || !data.session) {
+      if (signup) {
+        setAuthModalMode("login");
+        return vi
+          ? "Đã tạo tài khoản. Vui lòng đăng nhập để tiếp tục."
+          : "Account created. Please sign in.";
+      }
+      if (error?.status === 429)
+        return vi
+          ? "Quá nhiều yêu cầu. Hãy đợi vài phút rồi thử lại."
+          : "Too many requests. Try again later.";
+      if (error?.code === "email_not_confirmed")
+        return vi
+          ? "Tài khoản cũ chưa kích hoạt. Vui lòng liên hệ Ta.Tango."
+          : "Contact Ta.Tango to activate this existing account.";
       return vi
-        ? "Kiểm tra email để xác nhận tài khoản, sau đó đăng nhập."
-        : "Check your email to confirm, then sign in.";
+        ? "Chưa đăng nhập được. Hãy kiểm tra email và mật khẩu."
+        : "Please check your email and password.";
     }
     showAuth(false);
     return "";
@@ -415,8 +394,7 @@ function useStudio() {
       update("book", { classId, danceRole, partnerName }),
     cancelBooking: (classId: string) => update("cancel", { classId }),
     requestFreeze: (id: string) => update("freeze", { id }),
-    addPackage: (p: Omit<PackagePlan, "id" | "sortOrder">) =>
-      update("package", p),
+    savePackage: (p: Partial<PackagePlan>) => update("package", p),
     togglePackageActive: (id: string) => update("toggle", { id }),
     addPromotion: (p: Omit<PromotionOffer, "id">) => update("promo", p),
     updateStudioSettings: (s: StudioSettings) => update("settings", s),

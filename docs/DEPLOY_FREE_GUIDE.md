@@ -9,24 +9,24 @@ npm ci
 npm run dev
 ```
 
-Truy cập [trang chủ trên máy](http://localhost:3000). Khi triển khai, dùng máy chủ hỗ trợ Next.js và hai API động. Đặt Site URL và Redirect URLs trong Supabase Auth cho đúng tên miền HTTPS của ứng dụng. Bật xác nhận email và đặt độ dài mật khẩu tối thiểu 8 ký tự trong Supabase Auth. Trình duyệt cần quyền camera và HTTPS hoặc localhost để quét QR.
+Truy cập [trang chủ trên máy](http://localhost:3000). Khi triển khai, dùng máy chủ hỗ trợ Next.js và hai API động. Đặt Site URL và Redirect URLs trong Supabase Auth cho đúng tên miền HTTPS của ứng dụng. Trình duyệt cần quyền camera và HTTPS hoặc localhost để quét QR.
 
 ## Dữ liệu và tài khoản
 
 Dự án Ta.Tango hiện tại đã áp dụng bản nâng cấp. Không chạy lại tập lệnh thiết lập mới trên dự án này.
 
 - Với cơ sở dữ liệu trống, chạy `supabase/ALL_IN_ONE_SETUP.sql` một lần trong Supabase SQL Editor.
-- Với dự án đang dùng cấu trúc cũ, sao lưu trước khi chạy `supabase/upgrade_tatango.sql`. Tập lệnh tạo lịch thứ Tư cho 365 ngày từ ngày chạy. Khi cần bổ sung năm sau, chủ dự án chạy `select public.tt_schedule();`. Hàm bỏ qua thứ Tư đã có lịch Practilonga.
-- Người mới đăng ký qua **Đăng nhập → Đăng ký**, xác nhận email rồi đăng nhập. Hệ thống mặc định tạo hồ sơ học viên. Mã học viên và mã QR được sinh trong cơ sở dữ liệu.
-- Chủ dự án cấp quyền có chủ đích qua SQL Editor. Thay địa chỉ ví dụ bằng email đã xác minh đúng người. Đổi `teacher` thành `admin` chỉ khi cần quyền duyệt tiền và xem thông tin học viên.
+- Dự án cũ đã chạy upgrade_tatango.sql cần chạy thêm registration_catalog.sql. Giữ đúng thứ tự. Mỗi đơn lưu một bản thông tin gói tại thời điểm tạo. Quản trị sửa tên, loại, giá, thời hạn, số buổi, bảo lưu, mô tả hoặc trạng thái tại **Giao dịch → Quản lý gói**. Đơn cũ và thẻ đã mua giữ quyền lợi ban đầu.
+- Khi cần tạo lịch thứ Tư cho năm tiếp theo, chủ dự án chạy `select public.tt_schedule();`. Hàm bỏ qua thứ Tư đã có Practilonga.
+- Triển khai hàm **ta-register** từ `supabase/functions/ta-register/index.ts` trên đúng dự án Supabase. Hàm nhận đăng ký trước khi có phiên đăng nhập nên đặt verify_jwt=false, tự kiểm tra apikey của dự án và hạn chế số lần tạo theo địa chỉ mạng. Khóa máy chủ chỉ được đọc trong Edge Function. Thiết lập Supabase Auth chung vẫn có thể giữ xác nhận email cho các luồng bên ngoài ứng dụng.
+- Đăng ký từ trang web tạo tài khoản rồi đăng nhập ngay. Người mới chỉ khai ngày và tháng sinh. Ứng dụng lưu MM-DD và hiển thị DD/MM. Dữ liệu sinh nhật trước đây vẫn được bảo toàn.
+- Email do người đăng ký tự khai, chưa kiểm chứng quyền sở hữu hộp thư. Hệ thống không tự cấp quyền nhân viên theo email. Chỉ chủ dự án cấp quyền qua SQL Editor sau khi xác minh đúng người và đúng UUID trong Authentication → Users. Không cấp dựa trên tên, email hay metadata. Ví dụ cấp quyền giáo viên sau khi xác minh UUID, thay giá trị minh họa trước khi thực hiện.
 
 ```sql
-insert into public.tt_staff_invites(email,role)
-values (lower('giaovien@example.com'),'teacher')
-on conflict(email) do update set role=excluded.role;
+update public.profiles set role='teacher' where id='UUID_CUA_GIAO_VIEN'::uuid and role='student';
 ```
 
-Lời mời được sử dụng một lần khi tải hồ sơ cho email đã xác nhận. Để thu hồi quyền, xóa lời mời chưa dùng và đổi `profiles.role` của đúng UUID thành `student`. Tài khoản quản trị có thể quét QR, mở mục ôn bài và nhận xét từ hồ sơ. Giáo viên không có quyền duyệt tiền.
+Để thu hồi quyền, đổi vai trò về student cho đúng UUID. Quản trị có thể quét QR, mở mục ôn bài và nhận xét từ hồ sơ. Giáo viên không có quyền duyệt tiền. Để thay mật khẩu, mở hồ sơ và chọn **Đổi mật khẩu**.
 
 ## Đối soát thủ công
 

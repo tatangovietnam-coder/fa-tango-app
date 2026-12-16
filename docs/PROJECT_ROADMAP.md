@@ -18,6 +18,4 @@
 
 ## Hình ảnh
 
-Ảnh bìa `public/tango.webp` được tạo bằng công cụ ImageGen tích hợp và tối ưu sang WebP. Lời nhắc tạo ảnh gốc nằm dưới đây.
-
-> Create a gorgeous cinematic widescreen 2.6:1 background photograph for a premium Argentine tango studio website. No lettering or graphics at all. On the right half only: a beautiful adult couple tango dancing in a traditional Argentine tango embrace, from waist up, lit from the side with warm amber light on a moody shadowy deep burgundy dance hall, dramatic chiaroscuro. Stylish dark haired man in a fitted black dress shirt left of woman, beautiful woman dark hair in sleek low bun on right, rich scarlet satin open back tango dress, delicate gold earrings, her left arm draped over his shoulder, their eyes closed faces in profile nearly touching, intimate, focused and graceful. Her back towards camera, elegant natural pose, realistic anatomy, stunning soft rim light tracing her shoulder. Tops of both heads fully within frame with margin above. They are located around 72% across width. Left 46% of picture is dark, very soft out of focus dark wine velvet drapes negative space, subtle atmospheric, a few tiny defocused golden lights. Rich dark wine red curtains, distant blurred lit sconces at far right. Sophisticated editorial 35mm film still, luminous, extremely photorealistic, not a drawing. No text no logo no borders.
+Logo gốc nằm ở public/ta-tango.jpg. Trang chủ dùng phần biểu tượng đôi nhảy, ảnh sàn tập và cành trang trí trích từ public/launching.jpg bằng CSS. Các tệp gốc được giữ nguyên.

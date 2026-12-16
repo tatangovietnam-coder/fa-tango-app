@@ -1,5 +1,6 @@
 "use client";
 
+import { supabase } from "@/lib/supabase";
 import React from "react";
 import {
   LogOut,
@@ -25,6 +26,8 @@ export default function UserProfileModal() {
     t,
   } = useApp();
 
+  const [passwordNote, setPasswordNote] = React.useState(""),
+    [saving, setSaving] = React.useState(false);
   if (!profileModalOpen || !currentUser) return null;
 
   const primaryPass = userPasses.find(
@@ -84,7 +87,8 @@ export default function UserProfileModal() {
           </p>
           <p className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
             <Cake className="h-3.5 w-3.5 text-tango-rose" />
-            {currentUser.birthday || "—"}
+            {currentUser.birthday?.slice(-5).split("-").reverse().join("/") ||
+              "—"}
           </p>
         </div>
 
@@ -122,7 +126,73 @@ export default function UserProfileModal() {
           </div>
         )}
 
-        {/* Role-Specific Quick Shortcuts */}
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer font-semibold accent">
+            {lang === "vi" ? "Đổi mật khẩu" : "Change password"}
+          </summary>
+          <form
+            className="mt-2 space-y-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!supabase || saving) return;
+              const form = event.currentTarget,
+                data = new FormData(form),
+                password = String(data.get("newPassword"));
+              if (password !== data.get("confirmPassword"))
+                return setPasswordNote(
+                  lang === "vi"
+                    ? "Hai mật khẩu không khớp."
+                    : "Passwords do not match.",
+                );
+              setSaving(true);
+              setPasswordNote("");
+              try {
+                const { error } = await supabase.auth.updateUser({ password });
+                if (!error) form.reset();
+                setPasswordNote(
+                  error
+                    ? lang === "vi"
+                      ? "Chưa đổi được mật khẩu. Hãy đăng nhập lại và thử mật khẩu mới khác."
+                      : "Please sign in again and try a different password."
+                    : lang === "vi"
+                      ? "Đã đổi mật khẩu."
+                      : "Password updated.",
+                );
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            <input
+              required
+              type="password"
+              minLength={8}
+              autoComplete="new-password"
+              className="field"
+              name="newPassword"
+              placeholder={
+                lang === "vi"
+                  ? "Mật khẩu mới, ít nhất 8 ký tự"
+                  : "New password, at least 8 characters"
+              }
+            />
+            <input
+              required
+              type="password"
+              minLength={8}
+              autoComplete="new-password"
+              className="field"
+              name="confirmPassword"
+              placeholder={
+                lang === "vi" ? "Nhập lại mật khẩu mới" : "Repeat new password"
+              }
+            />
+            <button className="primary w-full" disabled={saving}>
+              {lang === "vi" ? "Lưu mật khẩu" : "Save password"}
+            </button>
+            <p role="status">{passwordNote}</p>
+          </form>
+        </details>
         <div className="mt-3 space-y-2">
           {currentUser.role === "student" && (
             <button

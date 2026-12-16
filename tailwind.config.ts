@@ -12,14 +12,14 @@ const config: Config = {
       colors: {
         // Brand Palette extracted from Wednesday Practilonga hosted by Ta.Tango
         tango: {
-          teal: "#9b193d",
-          "teal-light": "#c02a4f",
-          "teal-dark": "#66132b",
-          rose: "#b3264c",
+          teal: "#007970",
+          "teal-light": "#089b90",
+          "teal-dark": "#005b56",
+          rose: "#b12928",
           "rose-dark": "#D63342",
           orange: "#F77F38",
           amber: "#F4B93B",
-          ivory: "#fbf9f6",
+          ivory: "#fff9ee",
           obsidian: "#1d161a",
           surface: "#2c2227",
           ink: "#1E2424",

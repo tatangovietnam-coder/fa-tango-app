@@ -29,7 +29,7 @@ export function eligible(p: PackagePlan, v: PromotionOffer, birthday?: string) {
       p.category === "unlimited" ||
       (p.category === "session_pack" && (p.credits ?? 0) >= 10)
     );
-  if (v.code === "TANGOBDAY" && birthday?.slice(5, 7) !== day().slice(5, 7))
+  if (v.code === "TANGOBDAY" && birthday?.slice(-5,-3) !== day().slice(5, 7))
     return false;
   return v.discountType !== "bonus_session" || p.credits !== null;
 }

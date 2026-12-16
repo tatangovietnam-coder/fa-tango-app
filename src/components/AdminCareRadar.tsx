@@ -107,7 +107,7 @@ export default function AdminCareRadar() {
           last &&
             Date.now() - Date.parse(last.checkedInAt) > 14 * 86400000 &&
             (vi ? "Vắng hơn 14 ngày" : "Away for 14+ days"),
-          m.birthday?.slice(5, 7) === day().slice(5, 7) &&
+          m.birthday?.slice(-5,-3) === day().slice(5, 7) &&
             (vi ? "Tháng sinh nhật" : "Birthday month"),
         ].filter(Boolean);
         if (!reasons.length) return null;

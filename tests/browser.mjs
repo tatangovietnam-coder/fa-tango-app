@@ -28,11 +28,9 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
       app_metadata: {},
       aud: "authenticated",
     };
-    if (role !== "student")
-      await db.query("insert into tt_staff_invites values($1,$2)", [
-        email,
-        role,
-      ]);
+    await one("select set_config('app.id',$1,false)", [id]);
+    await one("select tt_state()");
+    await db.query("update profiles set role=$1 where id=$2", [role, id]);
   }
   await db.query(
     `insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location) values('Test','Test','beginner','Teacher',now(),now()+interval '1 hour','Studio')`,
@@ -53,14 +51,23 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     const args = req.postDataJSON() || {};
     let json;
     try {
-      if (path === "/auth/v1/signup")
-        return route.fulfill({
-          status: 429,
-          json: {
-            code: "over_email_send_rate_limit",
-            message: "email rate limit exceeded",
-          },
-        });
+      if (path === "/functions/v1/ta-register") {
+        assert.equal(args.birthday, "02-29");
+        assert.equal(args.role, undefined);
+        if (args.email === "trial@example.invalid")
+          return route.fulfill({
+            status: 429,
+            json: { code: "too_many_requests" },
+          });
+        return route.fulfill({ status: 201, json: { code: "created" } });
+      }
+      if (path.endsWith("/tt_update")) {
+        await one("select tt_update($1,$2::jsonb)", [
+          args.action,
+          JSON.stringify(args.item),
+        ]);
+        return route.fulfill({ status: 204 });
+      }
       if (path.includes("/auth/v1/token")) {
         const user = people[args.email];
         await one("select set_config('app.id',$1,false)", [user.id]);
@@ -116,7 +123,7 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     await page.locator(".dock").waitFor();
   };
   const logout = async () => {
-    await page.locator(".avatar").click();
+    await page.locator("button:has(.avatar)").click();
     await click("Đăng xuất");
     await page.locator(".login").waitFor();
   };
@@ -125,14 +132,17 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   for (const [field, value] of Object.entries({
     name: "Test User",
     email: "trial@example.invalid",
-    birthday: "1990-01-01",
+
     phone: "0900000000",
     password: "offline-only",
   }))
     await page.fill("dialog input[name=" + field + "]", value);
+  await page.selectOption("select[name=birthMonth]", "02");
+  assert.equal(await page.locator("select[name=birthDay] option").count(), 30);
+  await page.selectOption("select[name=birthDay]", "29");
   await page.locator("dialog button[aria-label*='mật khẩu']").click();
   await page.locator("dialog form button.primary").click();
-  await page.getByText(/giới hạn gửi email xác nhận/).waitFor();
+  await page.getByText(/Quá nhiều yêu cầu/).waitFor();
   assert.equal(
     await page.locator("dialog input[name=password]").getAttribute("type"),
     "password",
@@ -141,7 +151,11 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     await page.locator("dialog input[name=email]").inputValue(),
     "trial@example.invalid",
   );
+  await page.fill("input[name=email]", "student@example.invalid");
+  await page.locator("dialog form button.primary").click();
+  await page.getByText("Tạo đơn & lấy mã VietQR").waitFor();
   await page.keyboard.press("Escape");
+  await logout();
   await login("student", true);
   await page.locator("dialog").getByText("BRINGFRIEND").click();
   await click("Tạo đơn & lấy mã VietQR");
@@ -150,6 +164,22 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await logout();
   await login("admin");
   await page.locator(".dock button").nth(2).click();
+  await click("Quản lý gói");
+  await click("Thêm gói mới");
+  await page.fill("input[name=nameVi]", "Gói test");
+  await page.fill("input[name=priceVnd]", "680000");
+  await click("Lưu gói");
+  await page.getByText("Gói test", { exact: true }).waitFor();
+  await page
+    .locator("article")
+    .filter({ hasText: "Gói test" })
+    .getByText("Chỉnh sửa")
+    .click();
+  await page.fill("input[name=nameVi]", "Gói 8 buổi");
+  await page.fill("input[name=credits]", "8");
+  await click("Lưu gói");
+  await page.getByText("Gói 8 buổi", { exact: true }).waitFor();
+  await click("Duyệt VietQR");
   await page.locator("article input").fill("TEST000001");
   await click("Xác nhận & cấp gói");
   await page.getByText(/Đã cấp gói/).waitFor();

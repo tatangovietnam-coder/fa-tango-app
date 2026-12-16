@@ -20,15 +20,16 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   assert.equal(intentOf("moi thu tu"), "unlimited");
   assert.equal(intentOf("birthday gift"), "promo");
   await db.exec(file("ALL_IN_ONE_SETUP"));
-  await db.exec(file("upgrade_tatango"));
+  await db.exec(file("registration_catalog"));
   let ids = [];
   for (const role of ["student", "teacher", "admin", "student"]) {
     const id = await val(
-      `insert into auth.users values(gen_random_uuid(), 'test@example.org',null,'{"full_name":"Test User","phone":"0900000001","birthday":"1990-03-01","role":"admin"}') returning id`,
+      `insert into auth.users values(gen_random_uuid(), 'test@example.org',null,'{"full_name":"Test User","phone":"0900000001","birthday":"02-29","role":"admin"}') returning id`,
     );
     ids.push(id);
     await signIn(id);
     assert.equal((await state()).currentUser.role, "student");
+    assert.equal((await state()).currentUser.birthday, "02-29");
     await query("update profiles set role=$1 where id=$2", [role, id]);
   }
   const [student, teacher, admin, other] = ids;
@@ -42,8 +43,8 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await query("update auth.users set email_confirmed_at=now() where id=$1", [
     teacher,
   ]);
-  assert.equal((await state()).currentUser.role, "teacher");
-  assert.equal(await val("select count(*) from tt_staff_invites"), 0);
+  assert.equal((await state()).currentUser.role, "student");
+  await query("update profiles set role='teacher' where id=$1", [teacher]);
   const cls = await val(
     `insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location) values('Test','Test','beginner','Teacher',now(),now()+interval '1 hour','Studio') returning id`,
   );
@@ -74,6 +75,38 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await assert.rejects(
     query("update payments set status='approved'"),
     /permission denied/,
+  );
+  const editPlan = (item) =>
+    val("select tt_update('package',$1::jsonb)", [JSON.stringify(item)]);
+  const item = {
+    id: pending.package_id,
+    nameVi: "Gói mới",
+    category: "session_pack",
+    credits: 12,
+    durationDays: 120,
+    priceVnd: 1500000,
+    freezeDaysAllowed: 7,
+  };
+  await assert.rejects(editPlan(item), /FORBIDDEN/);
+  await signIn(teacher);
+  await assert.rejects(editPlan(item), /FORBIDDEN/);
+  await signIn(admin);
+  await assert.rejects(editPlan({ ...item, priceVnd: -1 }), /INVALID_PACKAGE/);
+  await editPlan(item);
+  await editPlan({
+    ...item,
+    id: null,
+    category: "unlimited",
+    nameVi: "Tập tự do",
+  });
+  const catalog = (await state()).packages;
+  assert.equal(catalog.length, 8);
+  assert.equal(catalog.find((p) => p.id === item.id).credits, 12);
+  assert.equal(catalog.find((p) => p.name_vi === "Tập tự do").credits, null);
+  await signIn(student);
+  assert.equal(
+    (await state()).payments[0].package_name_vi,
+    pending.package_name_vi,
   );
   const raw = JSON.stringify({
     id: 123,
@@ -150,7 +183,7 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await assert.rejects(order("FIRST80"), /FIRST_ONLY/);
   await db.exec("reset role");
   await query(
-    "update profiles set birthday=(now() at time zone 'Asia/Ho_Chi_Minh')::date - interval '24 years' where id=$1",
+    "update profiles set birth_md=to_char(now() at time zone 'Asia/Ho_Chi_Minh','MM-DD') where id=$1",
     [student],
   );
   await query(

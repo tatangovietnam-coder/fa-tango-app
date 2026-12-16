@@ -19,15 +19,6 @@ import { useApp } from "@/context/AppContext";
 import type { PackagePlan, PromotionOffer } from "@/lib/types";
 import { eligible, money, status } from "@/lib/display";
 import Dialog from "./Dialog";
-const titles: Record<string, string> = {
-  FIRST80: "Vé trải nghiệm",
-  WALKIN: "Vé lẻ",
-  PACK10: "Gói 10 buổi",
-  PACK15: "Gói 15 buổi",
-  PACK20: "Gói 20 buổi",
-  UNL3M: "Không giới hạn 3 tháng",
-  UNL6M: "Không giới hạn 6 tháng",
-};
 const order = [
   "FIRST80",
   "PACK10",
@@ -39,8 +30,7 @@ const order = [
 ];
 const rank = (code: string) =>
   order.includes(code) ? order.indexOf(code) : order.length;
-const name = (p: PackagePlan, vi: boolean) =>
-  vi ? titles[p.code] || p.nameVi : p.nameEn;
+const name = (p: PackagePlan, vi: boolean) => (vi ? p.nameVi : p.nameEn);
 function CopyCode({ code }: { code: string }) {
   const [copied, set] = useState(false);
   return (
@@ -102,11 +92,22 @@ function Offer({ promo: v }: { promo: PromotionOffer }) {
   );
 }
 function Plan({ p }: { p: PackagePlan }) {
-  const { vi, role, hasUsedFirstTime, requestPackageCheckout, payments } =
-    useApp();
+  const {
+    vi,
+    role,
+    hasUsedFirstTime,
+    requestPackageCheckout,
+    payments,
+    packages,
+  } = useApp();
   const used = role === "student" && p.oneTimeOnly && hasUsedFirstTime,
     first = p.category === "first_time",
     unlimited = p.credits === null;
+  const single =
+    packages.find(
+      (plan) =>
+        plan.isActive && plan.code === "WALKIN" && plan.category === "single",
+    )?.priceVnd ?? 0;
   const Icon =
     first || p.category === "single" ? Ticket : unlimited ? Unlimited : Layers;
   const pending = payments.find(
@@ -127,32 +128,28 @@ function Plan({ p }: { p: PackagePlan }) {
         </span>
       )}
       <div className="price">
-        {money(p.priceVnd)} {first && <s>130.000 ₫</s>}
+        {money(p.priceVnd)}{" "}
+        {first && single > p.priceVnd && <s>{money(single)}</s>}
       </div>
       <p className="muted flex items-center gap-2">
         <Clock3 size={16} />
-        {first
+        {unlimited
           ? vi
-            ? "1 buổi · Chỉ dành cho lần đầu"
-            : "1 session · First visit only"
-          : unlimited
-            ? vi
-              ? "Mỗi thứ Tư · " + p.durationDays + " ngày"
-              : "Wednesdays · " + p.durationDays + " days"
-            : vi
-              ? p.validityVi
-              : p.validityEn}
+            ? "Mỗi thứ Tư"
+            : "Every Wednesday"
+          : p.credits + (vi ? " buổi" : " visits")}{" "}
+        · {p.durationDays} {vi ? "ngày" : "days"}
       </p>
       <p className="muted flex items-start gap-2">
         <Check size={16} className="mt-0.5 shrink-0" />
         {first
           ? vi
-            ? "Tiết kiệm 50.000 ₫ so với vé lẻ"
-            : "Save 50,000 ₫ on your first ticket"
+            ? "Chỉ dành cho lần đầu"
+            : "First visit only"
           : p.category === "single"
             ? vi
-              ? p.bestForVi
-              : p.bestForEn
+              ? p.bestForVi || "Vé lẻ"
+              : p.bestForEn || "Single visit"
             : (unlimited ? "≈ " : "") +
               money(p.effectiveRateVnd) +
               (vi ? " / buổi" : " / session")}
@@ -393,26 +390,35 @@ export default function PackagesPayment() {
   return (
     <>
       <section className="hero">
-        <div className="eyebrow">Wednesday Practilonga</div>
-        <h1>
-          {vi ? "Đêm Tango " : "Tango on "}
-          <em>{vi ? "thứ Tư" : "Wednesdays"}</em>
-        </h1>
-        <div className="schedule">
-          <span>
-            <CalendarDays size={17} />
-            {vi ? "Thứ Tư hằng tuần" : "Every Wednesday"} · 20:00 – 23:00
-          </span>
-          <span>
-            <MapPin size={18} />
-            {studioSettings.venueName}
-          </span>
+        <div className="heroCopy">
+          <div className="eyebrow">Wednesday Practilonga</div>
+          <h1>
+            {vi ? "Đêm Tango " : "Tango on "}
+            <em>{vi ? "thứ Tư" : "Wednesdays"}</em>
+          </h1>
+          <div className="schedule">
+            <span>
+              <CalendarDays size={17} />
+              {vi ? "Thứ Tư hằng tuần" : "Every Wednesday"} · 20:00 – 23:00
+            </span>
+            <span>
+              <MapPin size={18} />
+              {studioSettings.venueName}
+            </span>
+          </div>
+          <button onClick={() => setConciergeOpen(true)}>
+            <Sparkles size={19} />
+            {vi ? "Tư vấn chọn gói với AI" : "Find a pass with AI"}
+            <ArrowRight size={17} />
+          </button>
         </div>
-        <button onClick={() => setConciergeOpen(true)}>
-          <Sparkles size={19} />
-          {vi ? "Tư vấn chọn gói với AI" : "Find a pass with AI"}
-          <ArrowRight size={17} />
-        </button>
+        <div
+          className="danceFloor"
+          role="img"
+          aria-label={
+            vi ? "Các cặp nhảy tại phòng tập Ta.Tango" : "Dancers at Ta.Tango"
+          }
+        />
       </section>
       <section id="offers" aria-label={vi ? "Khuyến mãi" : "Promotions"}>
         {promotions.map((v) => (

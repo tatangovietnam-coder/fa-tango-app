@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { day } from "@/lib/display";
+
 import Dialog from "./Dialog";
 export default function AuthModal() {
   const {
@@ -16,6 +16,11 @@ export default function AuthModal() {
     [visible, show] = useState(false),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
+  const [birthMonth, setMonth] = useState(""),
+    [birthDay, setDay] = useState("");
+  const limit =
+    [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][Number(birthMonth) - 1] ??
+    31;
   const plan = packages.find(
     (p) => p.code === sessionStorage.getItem("tatango.checkout"),
   );
@@ -46,14 +51,16 @@ export default function AuthModal() {
             get = (k: string) => String(f.get(k) || "");
           const info = {
             fullName: get("name").trim(),
-            birthday: get("birthday"),
+            birthday: birthMonth + "-" + birthDay,
             phone: get("phone").replace(/[\s.-]/g, ""),
           };
           if (
             register &&
             (info.fullName.length < 2 ||
               !/^\+?\d{9,15}$/.test(info.phone) ||
-              info.birthday >= day())
+              !birthMonth ||
+              !birthDay ||
+              Number(birthDay) > limit)
           )
             return setNotice(
               vi
@@ -112,17 +119,57 @@ export default function AuthModal() {
                 placeholder="09xx xxx xxx"
               />
             </label>
-            <label>
-              {vi ? "Ngày sinh" : "Date of birth"}
-              <input
-                type="date"
-                required
-                min="1900-01-01"
-                max={day()}
-                name="birthday"
-                autoComplete="bday"
-              />
-            </label>
+            <fieldset>
+              <legend className="font-bold">
+                {vi ? "Ngày sinh" : "Birthday"}
+              </legend>
+              <div className="grid grid-cols-2 gap-3">
+                <select
+                  aria-label={vi ? "Ngày" : "Day"}
+                  className="field"
+                  name="birthDay"
+                  autoComplete="bday-day"
+                  required
+                  value={birthDay}
+                  onChange={(e) => setDay(e.target.value)}
+                >
+                  <option value="">{vi ? "Ngày" : "Day"}</option>
+                  {Array.from({ length: limit }, (_, i) =>
+                    String(i + 1).padStart(2, "0"),
+                  ).map((d) => (
+                    <option key={d}>{d}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label={vi ? "Tháng" : "Month"}
+                  className="field"
+                  name="birthMonth"
+                  autoComplete="bday-month"
+                  required
+                  value={birthMonth}
+                  onChange={(e) => {
+                    const m = e.target.value;
+                    setMonth(m);
+                    if (
+                      Number(birthDay) >
+                      ([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
+                        Number(m) - 1
+                      ] ?? 31)
+                    )
+                      setDay("");
+                  }}
+                >
+                  <option value="">{vi ? "Tháng" : "Month"}</option>
+                  {Array.from({ length: 12 }, (_, i) =>
+                    String(i + 1).padStart(2, "0"),
+                  ).map((m) => (
+                    <option key={m} value={m}>
+                      {vi ? "Tháng " + m : m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </fieldset>
           </>
         )}
         <label>

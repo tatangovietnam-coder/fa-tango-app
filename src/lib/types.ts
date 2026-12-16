@@ -9,7 +9,7 @@ export interface StudentProfile {
   fullName: string;
   email: string;
   phone: string;
-  birthday: string; // YYYY-MM-DD
+  birthday: string; // MM-DD
   role: UserRole;
   danceRole: DanceRole;
   level: DanceLevel;

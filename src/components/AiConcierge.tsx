@@ -74,6 +74,7 @@ export default function AiConcierge() {
       p.credits,
       p.freezeDaysAllowed,
       p.bestForVi,
+      p.category,
     ]);
     const offers = promotions
       .map((v) => v.code + " · " + (vi ? v.titleVi : v.titleEn))
