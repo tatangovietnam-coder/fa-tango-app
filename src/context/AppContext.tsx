@@ -265,14 +265,55 @@ function useStudio() {
           },
         })
       : await db.auth.signInWithPassword(creds);
-    if (error)
-      return signup
-        ? vi
-          ? "Đăng ký chưa thành công. Kiểm tra thông tin hoặc thử đăng nhập."
-          : "Registration failed. Check your details or try signing in."
-        : vi
-          ? "Email hoặc mật khẩu chưa đúng, hoặc email chưa được xác nhận."
-          : "Check your credentials and confirm your email.";
+    if (error) {
+      if (
+        error.code === "over_email_send_rate_limit" ||
+        /email rate limit exceeded/i.test(error.message)
+      ) {
+        return vi
+          ? "Ta.Tango đã chạm giới hạn gửi email xác nhận. Vui lòng chờ khoảng 1 giờ rồi thử đăng ký lại một lần. Nếu vẫn lỗi, hãy liên hệ Ta.Tango."
+          : "Ta.Tango has reached its confirmation email limit. Please wait about an hour before trying once more. Contact Ta.Tango if this continues.";
+      }
+      if (error.status === 429 || error.code === "over_request_rate_limit")
+        return vi
+          ? "Có quá nhiều yêu cầu. Hãy chờ vài phút rồi thử lại."
+          : "Too many requests. Wait a few minutes and try again.";
+      if (error.code === "email_not_confirmed")
+        return vi
+          ? "Hãy mở email xác nhận của Ta.Tango và bấm vào liên kết trước khi đăng nhập. Kiểm tra cả mục Thư rác."
+          : "Confirm your email before signing in. Check your spam folder as well.";
+      if (
+        error.code === "email_address_not_authorized" ||
+        error.code === "email_address_not_allowed"
+      )
+        return vi
+          ? "Hệ thống chưa thể gửi thư xác nhận tới địa chỉ này. Hãy liên hệ Ta.Tango để kiểm tra dịch vụ gửi email."
+          : "Confirmation email is unavailable for this address. Contact Ta.Tango.";
+      if (error.code === "weak_password")
+        return vi
+          ? "Hãy chọn mật khẩu dài hơn, khó đoán và chưa dùng ở nơi khác."
+          : "Choose a longer, unique password that is hard to guess.";
+      if (
+        error.code === "email_address_invalid" ||
+        error.code === "email_address_not_validated"
+      )
+        return vi
+          ? "Vui lòng kiểm tra lại địa chỉ email."
+          : "Please check the email address.";
+      if (error.code === "user_already_exists" || error.code === "email_exists")
+        return vi
+          ? "Email đã đăng ký. Vui lòng đăng nhập."
+          : "Email already registered. Please sign in.";
+      if (!signup && error.code === "invalid_credentials")
+        return vi
+          ? "Email hoặc mật khẩu chưa đúng."
+          : "Incorrect email or password.";
+      const reason = error.code || error.status;
+      const message = vi
+        ? "Chưa thể hoàn tất yêu cầu. Vui lòng thử lại sau hoặc liên hệ Ta.Tango."
+        : "Unable to finish this request. Try later or contact Ta.Tango.";
+      return reason ? message + " (" + reason + ")" : message;
+    }
     if (!data.session) {
       setAuthModalMode("login");
       return vi

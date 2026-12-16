@@ -53,6 +53,14 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     const args = req.postDataJSON() || {};
     let json;
     try {
+      if (path === "/auth/v1/signup")
+        return route.fulfill({
+          status: 429,
+          json: {
+            code: "over_email_send_rate_limit",
+            message: "email rate limit exceeded",
+          },
+        });
       if (path.includes("/auth/v1/token")) {
         const user = people[args.email];
         await one("select set_config('app.id',$1,false)", [user.id]);
@@ -113,6 +121,27 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     await page.locator(".login").waitFor();
   };
   await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle" });
+  await page.locator(".plan").first().getByRole("button").click();
+  for (const [field, value] of Object.entries({
+    name: "Test User",
+    email: "trial@example.invalid",
+    birthday: "1990-01-01",
+    phone: "0900000000",
+    password: "offline-only",
+  }))
+    await page.fill("dialog input[name=" + field + "]", value);
+  await page.locator("dialog button[aria-label*='mật khẩu']").click();
+  await page.locator("dialog form button.primary").click();
+  await page.getByText(/giới hạn gửi email xác nhận/).waitFor();
+  assert.equal(
+    await page.locator("dialog input[name=password]").getAttribute("type"),
+    "password",
+  );
+  assert.equal(
+    await page.locator("dialog input[name=email]").inputValue(),
+    "trial@example.invalid",
+  );
+  await page.keyboard.press("Escape");
   await login("student", true);
   await page.locator("dialog").getByText("BRINGFRIEND").click();
   await click("Tạo đơn & lấy mã VietQR");

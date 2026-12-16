@@ -60,6 +60,7 @@ export default function AuthModal() {
                 ? "Kiểm tra họ tên, số điện thoại và ngày sinh."
                 : "Check your name, phone and birthday.",
             );
+          show(false);
           setBusy(true);
           setNotice("");
           try {
@@ -179,7 +180,9 @@ export default function AuthModal() {
             : "New here?"}{" "}
         <button
           className="accent font-bold"
+          disabled={busy}
           onClick={() => {
+            show(false);
             setNotice("");
             setAuthModalMode(register ? "login" : "register");
           }}
