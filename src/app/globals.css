@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    @apply bg-tango-ivory text-tango-ink antialiased transition-colors duration-200;
+  }
+  .dark body {
+    @apply bg-tango-obsidian text-slate-100;
+  }
+}
+
+.tango-ribbon-bar {
+  background: linear-gradient(90deg, #0d7a72 0%, #f77f38 52%, #f24b59 80%, #f4b93b 100%);
+}

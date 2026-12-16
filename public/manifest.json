@@ -1,0 +1,18 @@
+{
+  "name": "Fa TANGO — Wednesday Practilonga",
+  "short_name": "Fa TANGO",
+  "description": "Đăng ký lớp học Tango, điểm danh QR, thanh toán VietQR & hành trình tiến bộ cùng Fa TANGO.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#0D7A72",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
