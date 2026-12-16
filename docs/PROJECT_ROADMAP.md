@@ -1,56 +1,23 @@
-# Fa TANGO — Wednesday Practilonga App
-## Quy trình Xây dựng Dự án & Bộ Nhận diện Màu sắc (v1.0 — 100% Free Tier)
+# Ta.Tango · Wednesday Practilonga
 
----
+## Luồng sử dụng
 
-## 1. Concept Màu sắc & Thương hiệu (Trích xuất từ Logo chính thức)
+- Trang chủ giới thiệu gói tập, ưu đãi, giờ học và tư vấn theo gói. Khách không có menu nghiệp vụ. Đăng nhập giữ nguyên trang chủ và hiển thị hồ sơ.
+- Học viên chọn gói trước hoặc sau đăng nhập. Đơn chờ không làm tăng số buổi. Thẻ QR lưu lịch sử từng giao dịch, gói và lần tham gia.
+- Giáo viên quét QR hoặc nhập đúng mã học viên cho lớp trong ngày theo giờ Việt Nam. Hệ thống chặn điểm danh trùng lớp. Gói được kích hoạt ở lần điểm danh hợp lệ đầu tiên.
+- Quản trị duyệt hoặc từ chối giao dịch, xem lịch sử học viên, tìm theo gói, quản lý giá và xuất CSV. Quản trị có thể làm công việc của giáo viên.
 
-Logo **WEDNESDAY PRACTILONGA — hosted by Fa TANGO** mang tinh thần Tango hiện đại, ấm áp, tràn đầy sức sống và kết nối (vòng lặp vô cực + bông hồng Tango):
+## Các quy ước cần lưu ý
 
-| Vai trò màu | Tên màu | Mã Hex | Ứng dụng trong App |
-| :--- | :--- | :--- | :--- |
-| **Primary (Chủ đạo)** | Deep Tango Teal | `#0D7A72` | Thanh điều hướng, nút hành động chính, thẻ Leader, tiêu đề nổi bật |
-| **Primary Deep** | Midnight Teal | `#074E49` | Nền thẻ QR Pass, gradient tối, trạng thái hover |
-| **Accent 1 (Nổi bật)** | Coral Rose | `#F24B59` | Nút CTA quan trọng, thẻ Follower, thông báo chăm sóc, trái tim/streak |
-| **Accent 2 (Ấm áp)** | Sunset Orange | `#F77F38` | Gradient dải lụa (Teal → Orange → Rose), badge cấp độ, điểm nhấn nút |
-| **Accent 3 (Vinh danh)** | Golden Amber | `#F4B93B` | Huy hiệu cột mốc (Milestones 10/30/50/100 buổi), sao đánh giá, chúc mừng |
-| **Light Surface** | Warm Ivory | `#FAF8F5` | Nền chính chế độ Sáng (giúp logo nền trắng hòa quyện tự nhiên) |
-| **Dark Surface** | Deep Obsidian Teal | `#0B1515` | Nền chính chế độ Tối (hài hòa với sắc xanh ngọc của logo) |
-| **Text Ink** | Charcoal | `#1E2424` | Chữ chính trên nền sáng, độ tương phản cao trên điện thoại |
+- Vé trải nghiệm dành cho tài khoản chưa mua gói và chưa có lần tham gia nào. Mỗi tài khoản chỉ dùng một lần.
+- BRINGFRIEND áp dụng cho gói từ 10 buổi hoặc gói không giới hạn. Mã ưu đãi không tự xác minh người bạn đi cùng.
+- TANGOBDAY tặng một buổi cho gói tính theo số lượt trong tháng sinh nhật, tối đa một lần mỗi năm. Ngày sinh do học viên khai khi tạo tài khoản.
+- Gói đã kích hoạt được sử dụng trước gói chưa kích hoạt. Gói không giới hạn dành cho Practilonga thứ Tư. Hạn tính theo ngày và bao gồm ngày bắt đầu. Bảo lưu chỉ áp dụng khi gói cho phép.
+- Giờ học mặc định là thứ Tư, 20:00–23:00 tại CECI Dance Studio, sức chứa 16 leader và 16 follower.
+- [Hướng dẫn vận hành và kết nối SePay](DEPLOY_FREE_GUIDE.md) trình bày cách cấu hình dịch vụ và cấp quyền.
 
----
+## Hình ảnh
 
-## 2. Kiến trúc Vận hành 0đ/tháng (200–500 Học viên)
+Ảnh bìa `public/tango.webp` được tạo bằng công cụ ImageGen tích hợp và tối ưu sang WebP. Lời nhắc tạo ảnh gốc nằm dưới đây.
 
-* **Frontend & PWA:** Next.js (App Router) + TypeScript + Tailwind CSS → Deploy miễn phí trên **Vercel Hobby** (có sẵn HTTPS để mở camera quét QR).
-* **Database & Auth:** **Supabase Free Tier** (PostgreSQL + RLS + 50.000 MAU).
-* **Thanh toán 0đ phí giao dịch:** Tạo mã **VietQR động** qua `img.vietqr.io`.
-* **Nhắc lịch 0đ:** Xuất file lịch **`.ics`** (nhập 1 chạm vào lịch iPhone/Android) + mẫu tin nhắn Zalo/WhatsApp copy 1 chạm.
-
----
-
-## 3. Lộ trình 5 Bước (Phiên bản 1 — Core + Chăm sóc Học viên)
-
-- [x] **Bước 1 — Nền tảng & Nhận diện (Hiện tại):**
-  - Khởi tạo dự án Next.js + Tailwind + cấu hình PWA (`manifest.json`).
-  - Bộ màu thương hiệu **Fa TANGO** (Light/Dark Mode) + Logo chính thức.
-  - Hệ thống song ngữ **VI / EN** (1 chạm) + Layout Mobile 1 tay (Bottom Navigation).
-  - Thanh chuyển nhanh 3 vai trò demo (**Học viên / Giáo viên / Admin**) + Dữ liệu mẫu (Seed data).
-  - File `supabase/supabase_schema.sql` sẵn sàng tạo bảng trên Supabase.
-- [x] **Bước 2 — Home Care Hub & Đăng ký lớp thông minh:**
-  - Thẻ QR cá nhân (My Pass), nhắc buổi học sắp tới + xuất file `.ics`.
-  - Cảnh báo sắp hết buổi (≤ 2 buổi), thiệp chúc mừng sinh nhật & cột mốc, nút Bảo lưu 2 tuần (Freeze) cho gói 6M Unlimited.
-  - Đăng ký lớp theo tuần có cân bằng **Leader / Follower**, tự động **Waitlist**, hỗ trợ đăng ký cùng bạn nhảy (Partner).
-- [x] **Bước 3 — Thanh toán VietQR (ACB 35187249) & Quản lý Gói linh hoạt + AI Concierge:**
-  - Cập nhật đủ 7 gói giá chuẩn CECI (80k First-Time → 2,150k 6M Unlimited), tự sinh mã **VietQR ACB 35187249 — TA QUOC DUNG**.
-  - Admin duyệt 1 chạm (hạn thẻ tính từ buổi check-in đầu tiên), tự thêm/sửa gói & khuyến mãi không cần sửa code.
-  - Trợ lý **Fa TANGO AI Concierge** 2 lớp miễn phí (tư vấn gói thông minh tức thì + cổng Gemini API Free).
-- [x] **Bước 4 — Camera Quét QR Điểm danh, Đánh giá 2 chiều & Hành trình tiến bộ:**
-  - Giáo viên/Tiếp tân mở camera quét QR học viên → tự kích hoạt hạn gói ở lần quét đầu + bán vé nhanh tại quầy (80k/130k).
-  - Học viên đánh giá buổi học (1–5 sao) & xem **Class Recap** (ghi chú + video ngắn).
-  - Giáo viên chấm 5 kỹ năng Tango → Học viên xem biểu đồ Radar **My Tango Journey**.
-- [x] **Bước 5 — Admin Care Radar, Xuất CSV & Triển khai miễn phí:**
-  - Radar lọc học viên sắp hết buổi / vắng > 14 ngày / sinh nhật + copy mẫu tin nhắn Zalo/WhatsApp song ngữ 1 chạm.
-  - Xuất báo cáo CSV chuẩn Excel tiếng Việt & hướng dẫn deploy miễn phí trong `docs/DEPLOY_FREE_GUIDE.md`.
-
-> **Giai đoạn 2 (Mở rộng sau khi ổn định):** Module Tổ chức thi đấu, Giám khảo chấm điểm điện tử, Hall of Fame & E-Certificate.
+> Create a gorgeous cinematic widescreen 2.6:1 background photograph for a premium Argentine tango studio website. No lettering or graphics at all. On the right half only: a beautiful adult couple tango dancing in a traditional Argentine tango embrace, from waist up, lit from the side with warm amber light on a moody shadowy deep burgundy dance hall, dramatic chiaroscuro. Stylish dark haired man in a fitted black dress shirt left of woman, beautiful woman dark hair in sleek low bun on right, rich scarlet satin open back tango dress, delicate gold earrings, her left arm draped over his shoulder, their eyes closed faces in profile nearly touching, intimate, focused and graceful. Her back towards camera, elegant natural pose, realistic anatomy, stunning soft rim light tracing her shoulder. Tops of both heads fully within frame with margin above. They are located around 72% across width. Left 46% of picture is dark, very soft out of focus dark wine velvet drapes negative space, subtle atmospheric, a few tiny defocused golden lights. Rich dark wine red curtains, distant blurred lit sconces at far right. Sophisticated editorial 35mm film still, luminous, extremely photorealistic, not a drawing. No text no logo no borders.

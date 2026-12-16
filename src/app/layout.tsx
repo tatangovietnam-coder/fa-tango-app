@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Đăng ký gói học Tango, thanh toán VietQR tự động, điểm danh QR & hành trình tiến bộ song ngữ Anh–Việt cùng Ta.Tango.",
   manifest: "/manifest.json",
+  icons: { icon: "/mark.svg" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#0D7A72",
+  themeColor: "#971839",
 };
 
 export default function RootLayout({

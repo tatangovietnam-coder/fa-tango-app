@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { BookOpen, CheckCircle2, PlayCircle, Star, TrendingUp } from "lucide-react";
+import {
+  BookOpen,
+  CheckCircle2,
+  PlayCircle,
+  Star,
+  TrendingUp,
+} from "lucide-react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -16,6 +22,7 @@ export default function StudentJourney() {
   const {
     lang,
     evaluations,
+    attendanceLogs,
     classRecaps,
     studentFeedbacks,
     submitStudentFeedback,
@@ -23,29 +30,44 @@ export default function StudentJourney() {
 
   const [subTab, setSubTab] = useState<"skills" | "recap">("skills");
   const [rating, setRating] = useState(5);
-  const [pace, setPace] = useState<"too_slow" | "just_right" | "too_fast">("just_right");
+  const [pace, setPace] = useState<"too_slow" | "just_right" | "too_fast">(
+    "just_right",
+  );
   const [comment, setComment] = useState("");
   const [fbSent, setFbSent] = useState(false);
 
   const latestEval = evaluations[0];
   const radarData = latestEval
     ? [
-        { skill: lang === "vi" ? "Tư thế" : "Posture", score: latestEval.posture },
+        {
+          skill: lang === "vi" ? "Tư thế" : "Posture",
+          score: latestEval.posture,
+        },
         { skill: lang === "vi" ? "Ôm" : "Embrace", score: latestEval.embrace },
         { skill: lang === "vi" ? "Bước đi" : "Walk", score: latestEval.walk },
-        { skill: lang === "vi" ? "Cảm nhạc" : "Musicality", score: latestEval.musicality },
-        { skill: lang === "vi" ? "Kết nối" : "Connection", score: latestEval.connection },
+        {
+          skill: lang === "vi" ? "Cảm nhạc" : "Musicality",
+          score: latestEval.musicality,
+        },
+        {
+          skill: lang === "vi" ? "Kết nối" : "Connection",
+          score: latestEval.connection,
+        },
       ]
     : [];
 
-  const handleFeedbackSubmit = (e: React.FormEvent) => {
+  const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    submitStudentFeedback({
-      classId: "cls-wed-practilonga",
-      rating,
-      pace,
-      comment: comment.trim(),
-    });
+    if (
+      !attendanceLogs.length ||
+      !(await submitStudentFeedback({
+        classId: attendanceLogs[0].classId,
+        rating,
+        pace,
+        comment: comment.trim(),
+      }))
+    )
+      return;
     setComment("");
     setFbSent(true);
     setTimeout(() => setFbSent(false), 2200);
@@ -79,12 +101,21 @@ export default function StudentJourney() {
       </div>
 
       {/* TAB 1: 5-SKILL RADAR & TEACHER NOTES */}
+      {subTab === "skills" && !latestEval && (
+        <p>
+          {lang === "vi"
+            ? "Chưa có nhận xét từ giáo viên."
+            : "No teacher evaluations yet."}
+        </p>
+      )}
       {subTab === "skills" && latestEval && (
         <>
           <div className="rounded-3xl border border-tango-teal/20 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-tango-surface">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-tango-ink dark:text-white">
-                {lang === "vi" ? "Biểu đồ tiến bộ của bạn" : "Your Tango Skill Radar"}
+                {lang === "vi"
+                  ? "Biểu đồ tiến bộ của bạn"
+                  : "Your Tango Skill Radar"}
               </h3>
               <span className="rounded-full bg-tango-amber/20 px-2.5 py-0.5 text-[11px] font-bold text-tango-orange">
                 {latestEval.date}
@@ -99,7 +130,11 @@ export default function StudentJourney() {
                     dataKey="skill"
                     tick={{ fill: "#0D7A72", fontSize: 11, fontWeight: 700 }}
                   />
-                  <PolarRadiusAxis domain={[0, 10]} tick={false} axisLine={false} />
+                  <PolarRadiusAxis
+                    domain={[0, 10]}
+                    tick={false}
+                    axisLine={false}
+                  />
                   <Radar
                     dataKey="score"
                     stroke="#F24B59"
@@ -114,7 +149,9 @@ export default function StudentJourney() {
 
           <div className="space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {lang === "vi" ? "Lời khuyên từ Giáo viên" : "Personal Coach Notes"}
+              {lang === "vi"
+                ? "Lời khuyên từ Giáo viên"
+                : "Personal Coach Notes"}
             </h4>
             {evaluations.map((ev) => (
               <div
@@ -141,8 +178,13 @@ export default function StudentJourney() {
         <>
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {lang === "vi" ? "Bài ôn tập sau buổi học (Class Recap)" : "Post-Class Recaps"}
+              {lang === "vi"
+                ? "Bài ôn tập sau buổi học (Class Recap)"
+                : "Post-Class Recaps"}
             </h3>
+            {!classRecaps.length && (
+              <p>{lang === "vi" ? "Chưa có bài ôn tập." : "No recaps yet."}</p>
+            )}
             {classRecaps.map((recap) => (
               <div
                 key={recap.id}
@@ -161,12 +203,14 @@ export default function StudentJourney() {
                   {lang === "vi" ? recap.summaryVi : recap.summaryEn}
                 </p>
                 <ul className="mt-2.5 space-y-1 text-xs text-slate-700 dark:text-slate-200">
-                  {(lang === "vi" ? recap.keyPointsVi : recap.keyPointsEn).map((pt, i) => (
-                    <li key={i} className="flex items-start gap-1.5">
-                      <span className="text-tango-rose">•</span>
-                      <span>{pt}</span>
-                    </li>
-                  ))}
+                  {(lang === "vi" ? recap.keyPointsVi : recap.keyPointsEn).map(
+                    (pt, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <span className="text-tango-rose">•</span>
+                        <span>{pt}</span>
+                      </li>
+                    ),
+                  )}
                 </ul>
                 {recap.videoUrl && (
                   <a
@@ -176,7 +220,9 @@ export default function StudentJourney() {
                     className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-tango-teal/15 py-2 text-xs font-bold text-tango-teal-dark dark:text-tango-amber"
                   >
                     <PlayCircle className="h-4 w-4" />
-                    {lang === "vi" ? "Xem video ngắn ôn bài" : "Watch Recap Video"}
+                    {lang === "vi"
+                      ? "Xem video ngắn ôn bài"
+                      : "Watch Recap Video"}
                   </a>
                 )}
               </div>
@@ -185,6 +231,7 @@ export default function StudentJourney() {
 
           {/* 30-Second Student Post-Class Feedback */}
           <form
+            hidden={!attendanceLogs.length}
             onSubmit={handleFeedbackSubmit}
             className="space-y-3 rounded-2xl border border-tango-rose/25 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-tango-surface"
           >
@@ -224,7 +271,9 @@ export default function StudentJourney() {
                 <button
                   type="button"
                   key={p.id}
-                  onClick={() => setPace(p.id as "too_slow" | "just_right" | "too_fast")}
+                  onClick={() =>
+                    setPace(p.id as "too_slow" | "just_right" | "too_fast")
+                  }
                   className={`rounded-xl py-1.5 font-semibold ${
                     pace === p.id
                       ? "bg-tango-teal text-white"
@@ -269,8 +318,8 @@ export default function StudentJourney() {
             {studentFeedbacks.length > 0 && (
               <p className="text-center text-[11px] text-emerald-600 dark:text-emerald-400">
                 {lang === "vi"
-                  ? `Bạn đã gửi ${studentFeedbacks.length} đánh giá. Cảm ơn bạn giúp Fa TANGO tốt hơn mỗi tuần!`
-                  : `You've sent ${studentFeedbacks.length} feedback(s). Thank you for helping Fa TANGO grow!`}
+                  ? `Bạn đã gửi ${studentFeedbacks.length} đánh giá. Cảm ơn bạn giúp Ta.Tango tốt hơn mỗi tuần!`
+                  : `You've sent ${studentFeedbacks.length} feedback(s). Thank you for helping Ta.Tango grow!`}
               </p>
             )}
           </form>

@@ -1,12 +1,14 @@
 {
-  "name": "fa-tango-app",
+  "name": "ta-tango-app",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "test": "node --experimental-strip-types tests/studio.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.10",
@@ -19,11 +21,14 @@
     "recharts": "^2.15.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.66.0",
     "postcss": "^8.4.49",
+    "prettier": "^3.10.3",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.7.2"
   }

@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Plus, Settings2, Tag } from "lucide-react";
+import { Eye, EyeOff, Plus, Settings2, Tag } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { PassCategory } from "@/lib/types";
+import { money, stamp, status } from "@/lib/display";
+import { PassCategory, PaymentRecord } from "@/lib/types";
 
 export default function AdminPackagesPayments() {
   const {
     lang,
     payments,
-    approvePayment,
+    vi,
     packages,
     addPackage,
     togglePackageActive,
@@ -19,7 +20,10 @@ export default function AdminPackagesPayments() {
     updateStudioSettings,
   } = useApp();
 
-  const [subTab, setSubTab] = useState<"approve" | "packages" | "settings">("approve");
+  const [until, setUntil] = useState("");
+  const [subTab, setSubTab] = useState<"approve" | "packages" | "settings">(
+    "approve",
+  );
   const [newPkgNameVi, setNewPkgNameVi] = useState("");
   const [newPkgNameEn, setNewPkgNameEn] = useState("");
   const [newPkgPrice, setNewPkgPrice] = useState("600000");
@@ -33,45 +37,62 @@ export default function AdminPackagesPayments() {
   const [bankDraft, setBankDraft] = useState(studioSettings);
   const [savedBank, setSavedBank] = useState(false);
 
-  const handleAddPackage = (e: React.FormEvent) => {
+  const handleAddPackage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPkgNameVi.trim()) return;
     const price = Number(newPkgPrice) || 0;
-    const credits = newPkgCat === "unlimited" ? null : Number(newPkgCredits) || 1;
-    addPackage({
-      code: `NEW${Date.now().toString().slice(-3)}`,
-      category: newPkgCat,
-      nameVi: newPkgNameVi.trim(),
-      nameEn: newPkgNameEn.trim() || newPkgNameVi.trim(),
-      priceVnd: price,
-      effectiveRateVnd: credits ? Math.round(price / credits) : Math.round(price / 13),
-      credits,
-      durationDays: 90,
-      validityVi: credits ? `Hạn 3 tháng (${credits} buổi)` : "Không giới hạn 3 tháng",
-      validityEn: credits ? `Valid 3 months (${credits} sessions)` : "3 months unlimited",
-      bestForVi: "Gói linh hoạt mới cập nhật",
-      bestForEn: "Newly added flexible pass",
-      freezeDaysAllowed: 0,
-      badgeVi: "Mới",
-      badgeEn: "New",
-      isActive: true,
-    });
+    const credits =
+      newPkgCat === "unlimited" ? null : Number(newPkgCredits) || 1;
+    if (
+      !(await addPackage({
+        code: `NEW${Date.now().toString().slice(-3)}`,
+        category: newPkgCat,
+        nameVi: newPkgNameVi.trim(),
+        nameEn: newPkgNameEn.trim() || newPkgNameVi.trim(),
+        priceVnd: price,
+        effectiveRateVnd: credits
+          ? Math.round(price / credits)
+          : Math.round(price / 13),
+        credits,
+        durationDays: 90,
+        validityVi: credits
+          ? `Hạn 3 tháng (${credits} buổi)`
+          : "Không giới hạn 3 tháng",
+        validityEn: credits
+          ? `Valid 3 months (${credits} sessions)`
+          : "3 months unlimited",
+        bestForVi: "Gói linh hoạt mới cập nhật",
+        bestForEn: "Newly added flexible pass",
+        freezeDaysAllowed: 0,
+        badgeVi: "Mới",
+        badgeEn: "New",
+        isActive: true,
+      }))
+    )
+      return;
     setNewPkgNameVi("");
     setNewPkgNameEn("");
   };
 
-  const handleAddPromo = (e: React.FormEvent) => {
+  const handleAddPromo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!promoCode.trim()) return;
-    addPromotion({
-      code: promoCode.trim().toUpperCase(),
-      titleVi: promoTitleVi.trim() || `Giảm ${Number(promoAmount).toLocaleString("vi-VN")}đ`,
-      titleEn: promoTitleVi.trim() || `${Number(promoAmount).toLocaleString("vi-VN")} VND Off`,
-      discountType: "fixed_vnd",
-      discountValue: Number(promoAmount) || 50000,
-      validUntil: "2027-12-31",
-      isActive: true,
-    });
+    if (
+      !(await addPromotion({
+        code: promoCode.trim().toUpperCase(),
+        titleVi:
+          promoTitleVi.trim() ||
+          `Giảm ${Number(promoAmount).toLocaleString("vi-VN")}đ`,
+        titleEn:
+          promoTitleVi.trim() ||
+          `${Number(promoAmount).toLocaleString("vi-VN")} VND Off`,
+        discountType: "fixed_vnd",
+        discountValue: Number(promoAmount) || 50000,
+        validUntil: until,
+        isActive: true,
+      }))
+    )
+      return;
     setPromoCode("");
     setPromoTitleVi("");
   };
@@ -86,7 +107,9 @@ export default function AdminPackagesPayments() {
         ].map((t) => (
           <button
             key={t.id}
-            onClick={() => setSubTab(t.id as "approve" | "packages" | "settings")}
+            onClick={() =>
+              setSubTab(t.id as "approve" | "packages" | "settings")
+            }
             className={`rounded-xl py-2 text-xs font-bold transition ${
               subTab === t.id
                 ? "bg-tango-teal text-white"
@@ -101,61 +124,15 @@ export default function AdminPackagesPayments() {
       {/* 1. APPROVE VIETQR PAYMENTS */}
       {subTab === "approve" && (
         <div className="space-y-3">
-          <h3 className="text-sm font-bold text-tango-ink dark:text-white">
-            {lang === "vi"
-              ? "Yêu cầu chuyển khoản VietQR (Duyệt 1 chạm)"
-              : "VietQR Payment Queue (1-Tap Approval)"}
+          <h3 className="font-bold">
+            {vi ? "Đối soát chuyển khoản" : "Transfer review"} ·{" "}
+            {payments.length}
           </h3>
-          {payments.map((pay) => (
-            <div
-              key={pay.id}
-              className="rounded-2xl border border-tango-teal/15 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-tango-surface"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm font-bold text-tango-ink dark:text-white">
-                    {pay.studentName} ({pay.studentCode})
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {lang === "vi" ? pay.packageNameVi : pay.packageNameEn}
-                  </p>
-                  <p className="mt-1 font-mono text-[11px] text-tango-teal dark:text-tango-amber">
-                    {pay.transferCode}
-                    {pay.bankRefCode ? ` · Ref: ${pay.bankRefCode}` : ""}
-                  </p>
-                </div>
-                <p className="text-sm font-extrabold text-tango-rose">
-                  {pay.amountVnd.toLocaleString("vi-VN")}₫
-                </p>
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400">{pay.createdAt}</span>
-                {pay.status === "pending" ? (
-                  <button
-                    onClick={() => approvePayment(pay.id)}
-                    className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {lang === "vi" ? "Xác nhận & Cấp gói" : "Approve & Issue Pass"}
-                  </button>
-                ) : (
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    ✓{" "}
-                    {pay.verificationMode === "auto_verified"
-                      ? lang === "vi"
-                        ? "Tự động xác thực & Đã cấp gói"
-                        : "Auto-verified & Issued"
-                      : lang === "vi"
-                      ? "Đã duyệt (Chờ check-in đầu)"
-                      : "Approved (Pending 1st scan)"}
-                  </span>
-                )}
-              </div>
-            </div>
+          {payments.map((o) => (
+            <Review key={o.id} o={o} />
           ))}
         </div>
       )}
-
       {/* 2. DYNAMIC PACKAGE & PROMO MANAGER */}
       {subTab === "packages" && (
         <div className="space-y-4">
@@ -165,7 +142,9 @@ export default function AdminPackagesPayments() {
           >
             <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-tango-teal">
               <Plus className="h-4 w-4" />
-              {lang === "vi" ? "Thêm gói mới (Tự cập nhật lên app & AI)" : "Add New Pass (Live Sync)"}
+              {lang === "vi"
+                ? "Thêm gói mới (Tự cập nhật lên app & AI)"
+                : "Add New Pass (Live Sync)"}
             </h3>
             <input
               value={newPkgNameVi}
@@ -182,6 +161,8 @@ export default function AdminPackagesPayments() {
             <div className="grid grid-cols-3 gap-2">
               <input
                 type="number"
+                required
+                min="1"
                 value={newPkgPrice}
                 onChange={(e) => setNewPkgPrice(e.target.value)}
                 placeholder="Giá VND"
@@ -235,7 +216,11 @@ export default function AdminPackagesPayments() {
                       : "bg-slate-200 text-slate-500 dark:bg-slate-800"
                   }`}
                 >
-                  {pkg.isActive ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  {pkg.isActive ? (
+                    <Eye className="h-3.5 w-3.5" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5" />
+                  )}
                   {pkg.isActive ? "On" : "Hidden"}
                 </button>
               </div>
@@ -251,8 +236,19 @@ export default function AdminPackagesPayments() {
               <Tag className="h-3.5 w-3.5" />
               {lang === "vi" ? "Tạo mã khuyến mãi nhanh" : "Create Promo Code"}
             </h4>
+            <label>
+              Hạn dùng / Valid until
+              <input
+                className="field"
+                required
+                type="date"
+                value={until}
+                onChange={(e) => setUntil(e.target.value)}
+              />
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <input
+                required
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value)}
                 placeholder="CODE (VD: TET2027)"
@@ -260,6 +256,8 @@ export default function AdminPackagesPayments() {
               />
               <input
                 type="number"
+                required
+                min="1"
                 value={promoAmount}
                 onChange={(e) => setPromoAmount(e.target.value)}
                 placeholder="Giảm VND"
@@ -291,12 +289,17 @@ export default function AdminPackagesPayments() {
         <div className="space-y-3 rounded-2xl border border-tango-teal/20 bg-white p-4 dark:border-slate-800 dark:bg-tango-surface">
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-tango-ink dark:text-white">
             <Settings2 className="h-4 w-4 text-tango-teal" />
-            {lang === "vi" ? "Cấu hình VietQR & Địa điểm CECI" : "VietQR & CECI Venue Settings"}
+            {lang === "vi"
+              ? "Cấu hình VietQR & Địa điểm CECI"
+              : "VietQR & CECI Venue Settings"}
           </h3>
           {[
             { key: "venueName", label: "Tên địa điểm (Venue)" },
             { key: "venueAddress", label: "Địa chỉ & Giờ mở cửa" },
-            { key: "bankId", label: "Mã Ngân hàng VietQR (VD: MB, VCB, TCB, ACB)" },
+            {
+              key: "bankId",
+              label: "Mã Ngân hàng VietQR (VD: MB, VCB, TCB, ACB)",
+            },
             { key: "bankAccountNo", label: "Số tài khoản nhận học phí" },
             { key: "bankAccountName", label: "Tên chủ tài khoản (Không dấu)" },
           ].map((field) => (
@@ -307,15 +310,18 @@ export default function AdminPackagesPayments() {
               <input
                 value={bankDraft[field.key as keyof typeof bankDraft]}
                 onChange={(e) =>
-                  setBankDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
+                  setBankDraft((prev) => ({
+                    ...prev,
+                    [field.key]: e.target.value,
+                  }))
                 }
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-tango-ivory px-3 py-2 text-xs dark:border-slate-700 dark:bg-tango-obsidian"
               />
             </div>
           ))}
           <button
-            onClick={() => {
-              updateStudioSettings(bankDraft);
+            onClick={async () => {
+              if (!(await updateStudioSettings(bankDraft))) return;
               setSavedBank(true);
               setTimeout(() => setSavedBank(false), 1800);
             }}
@@ -326,11 +332,90 @@ export default function AdminPackagesPayments() {
                 ? "✓ Đã lưu cấu hình!"
                 : "✓ Settings Saved!"
               : lang === "vi"
-              ? "Lưu cài đặt Studio"
-              : "Save Studio Settings"}
+                ? "Lưu cài đặt Studio"
+                : "Save Studio Settings"}
           </button>
         </div>
       )}
     </div>
+  );
+}
+
+function Review({ o }: { o: PaymentRecord }) {
+  const { vi, review } = useApp(),
+    [ref, set] = useState(""),
+    [busy, wait] = useState(false),
+    [error, show] = useState("");
+  async function finish(accept: boolean) {
+    if (
+      !confirm(
+        accept
+          ? vi
+            ? "Đã kiểm tra tiền vào trên sao kê, đúng số tiền và nội dung?"
+            : "Confirmed this transfer on the bank statement?"
+          : vi
+            ? "Từ chối đơn này?"
+            : "Reject this order?",
+      )
+    )
+      return;
+    wait(true);
+    try {
+      await review(o.id, accept, ref);
+    } catch (e) {
+      show((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <article className="panel space-y-2">
+      <h3>
+        {o.studentName} · {o.studentCode}
+      </h3>
+      <p>
+        {vi ? o.packageNameVi : o.packageNameEn} · <b>{money(o.amountVnd)}</b>
+      </p>
+      <p className="muted">
+        {o.bankId} {o.accountNo} · {o.transferCode} · {stamp(o.createdAt)}{" "}
+        {o.promoCode}
+      </p>
+      <p className="accent">
+        {status(o.status, vi)}{" "}
+        {o.verificationMode === "auto_verified" ? "· SePay" : o.reviewer}{" "}
+        {o.bankRefCode} {o.approvedAt && stamp(o.approvedAt)}
+      </p>
+      {o.status === "pending" && (
+        <>
+          <label>
+            {vi
+              ? "Mã giao dịch trên sao kê ngân hàng"
+              : "Bank statement reference"}
+            <input
+              className="field"
+              value={ref}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          {error && <p className="accent">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="primary"
+              onClick={() => finish(true)}
+              disabled={busy || ref.trim().length < 3}
+            >
+              {vi ? "Xác nhận & cấp gói" : "Approve & issue"}
+            </button>
+            <button
+              className="outlineBtn"
+              onClick={() => finish(false)}
+              disabled={busy}
+            >
+              {vi ? "Từ chối" : "Reject"}
+            </button>
+          </div>
+        </>
+      )}
+    </article>
   );
 }

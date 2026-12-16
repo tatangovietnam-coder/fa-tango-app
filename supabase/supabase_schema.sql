@@ -1,5 +1,5 @@
 -- ============================================================================
--- Fa TANGO — Wednesday Practilonga App
+-- Ta.Tango — Wednesday Practilonga App
 -- Supabase PostgreSQL Schema (v1.0 — Core + Student Care)
 -- Free Tier Optimized (200–500 students, Bilingual VI/EN)
 -- ============================================================================
@@ -9,7 +9,7 @@ create extension if not exists "pgcrypto";
 -- 1. PROFILES (Học viên, Giáo viên, Quản trị viên)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  student_code text unique not null,              -- VD: FT-0018
+  student_code text unique not null,              -- VD: TT-0018
   full_name text not null,
   phone text,
   birthday date,
@@ -73,7 +73,7 @@ create table if not exists public.user_passes (
 -- 2D. STUDIO SETTINGS (Admin tự sửa STK VietQR, địa điểm CECI không cần sửa code)
 create table if not exists public.studio_settings (
   id integer primary key default 1 check (id = 1),
-  studio_name text not null default 'Fa TANGO — Wednesday Practilonga',
+  studio_name text not null default 'Ta.Tango — Wednesday Practilonga',
   venue_name text not null default 'CECI Dance Studio',
   venue_address text not null default 'CECI · Ho Chi Minh City (8:00–11:00 PM Wed)',
   bank_id text not null default 'ACB',
@@ -101,7 +101,7 @@ create table if not exists public.payments (
   user_id uuid not null references public.profiles(id) on delete cascade,
   package_id uuid not null references public.packages(id),
   amount_vnd integer not null,
-  transfer_code text unique not null,             -- VD: FATANGO FT0018 GOI8
+  transfer_code text unique not null,             -- VD: TATANGO TT0018 GOI8
   proof_url text,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   approved_by uuid references public.profiles(id),
@@ -120,7 +120,7 @@ create table if not exists public.classes (
   teacher_name text not null,
   start_time timestamptz not null,
   end_time timestamptz not null,
-  location text not null default 'Fa TANGO Studio',
+  location text not null default 'Ta.Tango Studio',
   max_leaders integer not null default 12,
   max_followers integer not null default 12,
   credit_cost integer not null default 1,
@@ -219,4 +219,4 @@ alter table public.care_logs enable row level security;
 -- Ví dụ policy đọc công khai cho lịch lớp & gói tập
 create policy "Public read active packages" on public.packages for select using (is_active = true);
 create policy "Public read scheduled classes" on public.classes for select using (true);
--- (Chi tiết policy phân quyền Student / Teacher / Admin sẽ kích hoạt khi nối Supabase ở Bước 5)
+-- Continue with seed_data.sql and upgrade_tatango.sql before use.

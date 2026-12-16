@@ -1,17 +1,677 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@layer base {
-  html,
-  body {
-    @apply bg-tango-ivory text-tango-ink antialiased transition-colors duration-200;
+:root {
+  --paper: #fcfaf7;
+  --card: #fff;
+  --ink: #291e20;
+  --muted: #706568;
+  --line: #e8deda;
+  --accent: #9d193a;
+  --tint: #fcf0f1;
+  --gold: #fff4e2;
+  --btn: #981636;
+}
+.dark {
+  color-scheme: dark;
+  --paper: #1d161a;
+  --card: #2c2227;
+  --ink: #fff7f1;
+  --muted: #c6b8bb;
+  --line: #503b43;
+  --accent: #ff9dae;
+  --tint: #40252e;
+  --gold: #3c3028;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    15px/1.5 Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+a {
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+button:active {
+  transform: scale(0.98);
+}
+button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 3px solid #d59d54;
+  outline-offset: 3px;
+}
+.wrap {
+  width: min(1160px, 91%);
+  margin: auto;
+}
+.mast {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  height: 78px;
+}
+.brand,
+.display,
+.hero h1,
+.price {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-weight: bold;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 35px;
+  color: var(--accent);
+  font-style: italic;
+}
+.brand img {
+  width: 38px;
+}
+.dark .brand img {
+  filter: brightness(1.9);
+}
+.mast nav button:hover,
+.accent {
+  color: var(--accent);
+}
+.icon,
+.avatar,
+.seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.icon:hover,
+.avatar,
+.seal,
+.offerline {
+  background: var(--tint);
+  color: var(--accent);
+}
+.offerline {
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.primary,
+.outlineBtn,
+.hero button,
+.coupon,
+.ribbon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 21px;
+  line-height: 1.4;
+}
+.primary,
+.outlineBtn:hover,
+.filters button[aria-pressed="true"] {
+  background: var(--btn);
+  color: white;
+}
+.primary:hover {
+  background: #74102b;
+}
+.login {
+  padding: 11px 20px;
+  border-radius: 24px;
+}
+.outlineBtn {
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 11px 20px;
+}
+.hero {
+  margin-top: 24px;
+  border-radius: 23px;
+  padding: clamp(34px, 4.3vw, 61px) 5%;
+  background:
+    linear-gradient(90deg, #20050bcf, #29081060 44%, transparent 70%),
+    url("/tango.webp") center 14% / cover;
+  color: #fff9f1;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: bold;
+  color: #f5cd93;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.eyebrow:before {
+  content: "";
+  width: 38px;
+  height: 1px;
+  background: currentColor;
+}
+.hero h1 {
+  margin: 17px 0 19px;
+  font-size: clamp(46px, 5vw, 69px);
+  font-weight: 500;
+}
+.hero em {
+  color: #f3c894;
+}
+.schedule,
+.schedule span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.schedule span + span {
+  margin-left: 10px;
+  border-left: 1px solid #ffffff60;
+  padding-left: 20px;
+}
+.schedule svg {
+  color: #f3c894;
+}
+.hero button {
+  margin-top: 33px;
+  background: #f7d3a2;
+  color: #361a17;
+  padding: 14px 22px;
+  border-radius: 30px;
+  font-size: 15px;
+}
+.hero button svg:last-child {
+  margin-left: 10px;
+}
+.hero button:hover {
+  background: #ffe2bc;
+  transform: translateY(-2px);
+}
+#offers,
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+#offers {
+  margin-top: 20px;
+  scroll-margin-top: 24px;
+}
+.ticket,
+.panel,
+.plan {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--card);
+  padding: 22px;
+}
+.ticket {
+  background: var(--tint);
+  border-color: #b737552a;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 21px 24px;
+  color: var(--accent);
+}
+.ticket:nth-child(even) {
+  background: var(--gold);
+  border-color: #c3863638;
+  color: #975212;
+}
+.dark .ticket:nth-child(even) {
+  color: #ffcd92;
+}
+.ticket strong {
+  font-size: 17px;
+}
+.ticket p,
+.muted {
+  font-size: 14px;
+  color: var(--muted);
+}
+.ticket p {
+  margin-top: 2px;
+  color: var(--ink);
+}
+.seal {
+  width: 45px;
+  height: 45px;
+}
+.ticket .seal {
+  background: #c0214612;
+  color: inherit;
+}
+.ticket:nth-child(even) .seal {
+  background: #cf871e1c;
+}
+.coupon {
+  border: 1px dashed currentColor;
+  padding: 8px 11px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  border-radius: 7px;
+  background: #ffffff42;
+}
+.dark .coupon {
+  background: #0001;
+}
+.coupon:hover {
+  background: var(--card);
+}
+#plans {
+  margin-top: 40px;
+  scroll-margin-top: 20px;
+}
+.planHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 27px;
+}
+.display {
+  font-size: 36px;
+}
+.filters {
+  display: flex;
+  gap: 5px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  padding: 4px;
+}
+.filters button {
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 30px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.filters button:hover {
+  background: var(--tint);
+}
+.plans {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px 20px;
+}
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px 25px 24px;
+  box-shadow: 0 6px 14px #39111404;
+}
+.plan h3 {
+  font-weight: 600;
+  font-size: clamp(17px, 1.47vw, 21px);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.plan svg {
+  flex-shrink: 0;
+}
+.plan .muted svg {
+  color: var(--accent);
+}
+.price {
+  font-size: 35px;
+  line-height: 1.35;
+  margin: 7px 0;
+  color: var(--accent);
+}
+.price s {
+  font:
+    normal 16px Arial,
+    sans-serif;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.popular {
+  border: 1.5px solid var(--btn);
+  background: linear-gradient(135deg, var(--tint), var(--card) 70%);
+}
+.ribbon {
+  position: absolute;
+  top: -14px;
+  right: 21px;
+  background: var(--btn);
+  color: white;
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 24px;
+  gap: 6px;
+}
+.dock {
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: auto;
+  max-width: 720px;
+  border: 1px solid var(--line);
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  padding: 10px 3px calc(10px + env(safe-area-inset-bottom));
+  box-shadow: 0 -5px 25px #26040a09;
+}
+.dock button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.sheet {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 22px;
+  width: min(460px, 94%);
+  max-height: 92dvh;
+  font-size: 14px;
+  margin: auto;
+}
+.sheet::backdrop {
+  background: #1c090eba;
+  backdrop-filter: blur(4px);
+}
+.sheet .display {
+  font-size: 28px;
+}
+.sheet label,
+.panel label {
+  display: block;
+  font-weight: bold;
+}
+.sheet input,
+.field {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 11px 13px;
+  border-radius: 10px;
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 15px;
+  min-width: 0;
+}
+.panel {
+  overflow-wrap: anywhere;
+}
+.panel h3 {
+  font-size: 17px;
+  font-weight: bold;
+}
+.panel summary {
+  cursor: pointer;
+}
+.panel hr {
+  border-color: var(--line);
+  margin: 14px 0;
+}
+@media (max-width: 1050px) {
+  .ticket {
+    padding: 16px 14px;
+    gap: 9px;
   }
-  .dark body {
-    @apply bg-tango-obsidian text-slate-100;
+  .ticket .seal {
+    width: 36px;
+    height: 36px;
+  }
+  .ticket p {
+    font-size: 12px;
+  }
+  .ticket strong {
+    font-size: 15px;
+  }
+  .ticket .coupon {
+    font-size: 11px;
+    padding: 7px;
+  }
+  .plan {
+    padding: 24px 17px 18px;
+  }
+  .plan .seal {
+    width: 39px;
+    height: 39px;
+  }
+  .price {
+    font-size: 30px;
+  }
+  .schedule {
+    flex-direction: column;
+    align-items: start;
+    gap: 7px;
+  }
+  .schedule span + span {
+    border: 0;
+    margin: 0;
+    padding: 0;
   }
 }
-
-.tango-ribbon-bar {
-  background: linear-gradient(90deg, #0d7a72 0%, #f77f38 52%, #f24b59 80%, #f4b93b 100%);
+@media (max-width: 900px) {
+  #offers {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .plans {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ticket {
+    gap: 14px;
+  }
+  .filters button {
+    padding: 8px 12px;
+  }
+}
+@media (min-width: 741px) and (max-width: 920px) {
+  .mast .brand {
+    font-size: 28px;
+  }
+  .mast nav {
+    gap: 16px;
+    font-size: 13px;
+  }
+  .mast .login {
+    padding: 10px 14px;
+  }
+  .mast .wrap > div {
+    gap: 5px;
+  }
+}
+@media (max-width: 740px) {
+  .planHead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .hero h1 {
+    max-width: 55%;
+  }
+  .hero em {
+    display: block;
+  }
+  .hero {
+    background-position: 62% top;
+  }
+  .schedule span {
+    font-size: 13px;
+  }
+  .display {
+    font-size: 32px;
+  }
+}
+@media (max-width: 580px) {
+  .wrap {
+    width: 92%;
+  }
+  .mast {
+    height: 65px;
+  }
+  .brand {
+    font-size: 26px;
+    gap: 3px;
+  }
+  .brand img {
+    width: 29px;
+  }
+  .icon {
+    width: 30px;
+  }
+  .login {
+    font-size: 12px;
+    gap: 5px;
+    white-space: nowrap;
+    padding: 9px 12px;
+  }
+  .hero {
+    margin-top: 15px;
+    padding: 30px 20px 24px;
+    border-radius: 17px;
+    background-image:
+      linear-gradient(90deg, #190207bb, transparent 80%),
+      linear-gradient(0deg, #140307ba, transparent 85%), url("/tango.webp");
+    background-position: 75% top;
+    background-size: cover;
+  }
+  .eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    gap: 6px;
+  }
+  .eyebrow:before {
+    width: 19px;
+  }
+  .hero h1 {
+    font-size: clamp(33px, 8.6vw, 44px);
+    max-width: 75%;
+    margin: 14px 0 21px;
+  }
+  .schedule span {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .hero button {
+    font-size: 13px;
+    margin-top: 22px;
+    padding: 12px 15px;
+  }
+  #offers {
+    margin-top: 13px;
+  }
+  .ticket {
+    gap: 9px;
+    padding: 13px 11px;
+    border-radius: 13px;
+  }
+  .ticket .seal {
+    width: 33px;
+    height: 33px;
+  }
+  .ticket svg {
+    width: 18px;
+  }
+  .ticket .coupon {
+    font-size: 10px;
+    gap: 4px;
+    padding: 6px;
+  }
+  .coupon svg {
+    width: 13px;
+  }
+  .ticket p {
+    line-height: 1.35;
+  }
+  .ticket strong {
+    font-size: 14px;
+  }
+  #plans {
+    margin-top: 27px;
+  }
+  .planHead {
+    gap: 13px;
+    margin-bottom: 18px;
+  }
+  .display {
+    font-size: 29px;
+  }
+  .plans {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .filters {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .filters button {
+    font-size: 12px;
+    padding: 9px 2.6vw;
+  }
+  .plan {
+    padding: 21px;
+    gap: 7px;
+  }
+  .plan h3 {
+    font-size: 19px;
+  }
+  .sheet input,
+  .field {
+    font-size: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .ticket .seal,
+  .login svg {
+    display: none;
+  }
+  .filters button {
+    font-size: 11px;
+    padding: 8px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .mast .wrap {
+    gap: 2px;
+  }
+  .mast .icon {
+    width: 24px;
+  }
+  .login {
+    padding: 9px;
+  }
+  .hero h1 {
+    font-size: 29px;
+  }
+  .hero {
+    background-position: 72% top;
+  }
+  .avatar {
+    display: none;
+  }
 }

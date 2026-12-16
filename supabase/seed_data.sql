@@ -1,5 +1,5 @@
 -- ============================================================================
--- Fa TANGO — Wednesday Practilonga (CECI)
+-- Ta.Tango — Wednesday Practilonga (CECI)
 -- Seed Data SQL — Chạy ngay sau supabase_schema.sql trong Supabase SQL Editor
 -- ============================================================================
 
@@ -8,16 +8,13 @@ insert into public.studio_settings (
   id, studio_name, venue_name, venue_address, bank_id, bank_account_no, bank_account_name
 ) values (
   1,
-  'Fa TANGO — Wednesday Practilonga',
+  'Ta.Tango — Wednesday Practilonga',
   'CECI Dance Studio',
   'CECI · 8:00–11:00 PM Every Wednesday',
   'ACB',
   '35187249',
   'TA QUOC DUNG'
-) on conflict (id) do update set
-  bank_id = excluded.bank_id,
-  bank_account_no = excluded.bank_account_no,
-  bank_account_name = excluded.bank_account_name;
+) on conflict (id) do nothing;
 
 -- 2. 7 Gói giá chính thức (neo tại 130,000đ Walk-In)
 insert into public.packages (

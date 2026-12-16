@@ -1,7 +1,15 @@
 "use client";
 
 import React from "react";
-import { LogOut, Mail, Phone, Cake, QrCode, ShieldCheck, X } from "lucide-react";
+import {
+  LogOut,
+  Mail,
+  Phone,
+  Cake,
+  QrCode,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useApp } from "@/context/AppContext";
 
@@ -19,7 +27,9 @@ export default function UserProfileModal() {
 
   if (!profileModalOpen || !currentUser) return null;
 
-  const primaryPass = userPasses[0];
+  const primaryPass = userPasses.find(
+    (p) => p.status === "active" || p.status === "pending_activation",
+  );
 
   const roleColors = {
     student: "bg-tango-teal/15 text-tango-teal-dark dark:text-teal-300",
@@ -29,7 +39,7 @@ export default function UserProfileModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center">
-      <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl dark:bg-tango-surface">
+      <div className="max-h-[90dvh] overflow-auto break-words w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl dark:bg-tango-surface">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-tango-pass text-lg font-extrabold text-white">
@@ -89,8 +99,8 @@ export default function UserProfileModal() {
                     ? primaryPass.nameVi
                     : primaryPass.nameEn
                   : lang === "vi"
-                  ? "Chưa có gói tập"
-                  : "No active pass"}
+                    ? "Chưa có gói tập"
+                    : "No active pass"}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-500">
                 {primaryPass
@@ -98,18 +108,35 @@ export default function UserProfileModal() {
                     ? "Unlimited Wednesdays"
                     : `${primaryPass.remainingCredits} ${lang === "vi" ? "buổi còn lại" : "credits left"}`
                   : lang === "vi"
-                  ? "Chọn 1 gói ở Trang chủ để bắt đầu"
-                  : "Pick a pass on Home to get started"}
+                    ? "Chọn 1 gói ở Trang chủ để bắt đầu"
+                    : "Pick a pass on Home to get started"}
               </p>
             </div>
             <div className="rounded-xl bg-white p-1.5 shadow-sm">
-              <QRCodeSVG value={currentUser.qrToken} size={56} fgColor="#074E49" />
+              <QRCodeSVG
+                value={currentUser.qrToken}
+                size={56}
+                fgColor="#074E49"
+              />
             </div>
           </div>
         )}
 
         {/* Role-Specific Quick Shortcuts */}
         <div className="mt-3 space-y-2">
+          {currentUser.role === "student" && (
+            <button
+              className="primary w-full"
+              onClick={() => {
+                setProfileModalOpen(false);
+                setActiveTab("mypass");
+              }}
+            >
+              {lang === "vi"
+                ? "Gói của tôi & điểm danh"
+                : "My passes & attendance"}
+            </button>
+          )}
           {currentUser.role === "teacher" && (
             <button
               onClick={() => {
@@ -118,8 +145,26 @@ export default function UserProfileModal() {
               }}
               className="w-full rounded-xl bg-tango-teal py-2.5 text-xs font-bold text-white"
             >
-              📷 {lang === "vi" ? "Mở Máy quét QR Điểm danh" : "Open QR Attendance Scanner"}
+              {lang === "vi"
+                ? "Mở Máy quét QR Điểm danh"
+                : "Open QR Attendance Scanner"}
             </button>
+          )}
+          {currentUser.role === "admin" && (
+            <div className="flex gap-2">
+              {["recap", "evaluate"].map((tab) => (
+                <button
+                  key={tab}
+                  className="outlineBtn flex-1"
+                  onClick={() => {
+                    setProfileModalOpen(false);
+                    setActiveTab(tab);
+                  }}
+                >
+                  {tab === "recap" ? t.nav.recap : t.nav.evaluate}
+                </button>
+              ))}
+            </div>
           )}
           {currentUser.role === "admin" && (
             <button
@@ -129,7 +174,9 @@ export default function UserProfileModal() {
               }}
               className="w-full rounded-xl bg-tango-teal py-2.5 text-xs font-bold text-white"
             >
-              🛡️ {lang === "vi" ? "Mở Bảng Quản trị Học viên & Giao dịch" : "Open Admin Member & Payment Tracker"}
+              {lang === "vi"
+                ? "Mở Bảng Quản trị Học viên & Giao dịch"
+                : "Open Admin Member & Payment Tracker"}
             </button>
           )}
 

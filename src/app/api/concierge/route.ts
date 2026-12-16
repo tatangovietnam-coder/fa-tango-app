@@ -1,53 +1,58 @@
-import { NextRequest, NextResponse } from "next/server";
-
-/**
- * Layer 2 Optional Gemini API Free Tier Concierge Endpoint.
- * If GEMINI_API_KEY is configured in .env.local / Vercel env vars,
- * it answers freeform bilingual VI/EN questions using live package context.
- * Otherwise, returns { fallback: true } so the client uses Layer 1 (0đ built-in advisor).
- */
-export async function POST(req: NextRequest) {
+export async function POST(request: Request) {
+  const fallback = () => Response.json({ fallback: true });
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return fallback();
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json({ fallback: true });
-    }
-
-    const { message, lang, packagesSummary, venue } = await req.json();
-
-    const systemPrompt = `You are the friendly bilingual (Vietnamese & English) AI Concierge for "Wednesday Practilonga hosted by Ta.Tango" at ${venue} (8:00–11:00 PM every Wednesday).
-Active packages:\n${packagesSummary}
-Rules:
-- Reply concisely in ${lang === "vi" ? "Vietnamese" : "English"}.
-- Validity of all passes starts on the student's FIRST QR check-in.
-- First-Time Pass (80,000 VND) is strictly 1x per newcomer.
-- Six-Month Unlimited includes 1 free 2-week freeze.
-- Recommend the most cost-effective pass based on attendance frequency.`;
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    const input = await request.text();
+    if (input.length > 12000) return fallback();
+    const { lang, message, packagesSummary, offers, venue } = JSON.parse(input);
+    if (typeof message !== "string" || message.length > 500) return fallback();
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+        (process.env.GEMINI_MODEL || "gemini-2.5-flash") +
+        ":generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        signal: AbortSignal.timeout(10000),
         body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              {
+                text:
+                  "Advise only about Ta.Tango Wednesday Practilonga, 20:00–23:00. Use the supplied catalog only. Fields are code,nameVi,nameEn,VND,days,credits (null unlimited),freeze days,suitable for. Duration starts at first attendance. FIRST80 is one time only for new students. Respond in " +
+                  (lang === "vi" ? "Vietnamese" : "English") +
+                  " in at most 3 sentences. Return JSON with reply and code of one recommended pass, or empty code.",
+              },
+            ],
+          },
           contents: [
-            { role: "user", parts: [{ text: `${systemPrompt}\n\nUser: ${message}` }] },
+            {
+              role: "user",
+              parts: [
+                {
+                  text: JSON.stringify({
+                    message,
+                    packagesSummary,
+                    offers,
+                    venue,
+                  }),
+                },
+              ],
+            },
           ],
+          generationConfig: { responseMimeType: "application/json" },
         }),
-      }
+      },
     );
-
-    if (!res.ok) {
-      return NextResponse.json({ fallback: true });
-    }
-
-    const data = await res.json();
-    const reply =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-
-    if (!reply) return NextResponse.json({ fallback: true });
-    return NextResponse.json({ fallback: false, reply });
+    if (!response.ok) return fallback();
+    const result = JSON.parse(
+      (await response.json()).candidates[0].content.parts[0].text,
+    );
+    return typeof result.reply === "string"
+      ? Response.json({ reply: result.reply, code: result.code })
+      : fallback();
   } catch {
-    return NextResponse.json({ fallback: true });
+    return fallback();
   }
 }

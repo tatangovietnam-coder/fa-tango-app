@@ -4,10 +4,34 @@ import React, { useState } from "react";
 import { CheckCircle2, Clock, MapPin, Users, XCircle } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 
+function calendar(c: import("@/lib/types").TangoClass) {
+  const utc = (d: string) =>
+    new Date(d).toISOString().replace(/[-:]/g, "").replace(".000", "");
+  const body = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Ta.Tango//Classes//VI",
+    "BEGIN:VEVENT",
+    "UID:" + c.id + "@tatango",
+    "DTSTAMP:" +
+      utc(new Date(Math.floor(Date.now() / 1000) * 1000).toISOString()),
+    "DTSTART:" + utc(c.startTime),
+    "DTEND:" + utc(c.endTime),
+    "SUMMARY:" + c.titleVi,
+    "LOCATION:" + c.location,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(body);
+}
 export default function ClassBooking() {
   const { lang, t, classes, enrollments, bookClass, cancelBooking } = useApp();
-  const [selectedRole, setSelectedRole] = useState<"leader" | "follower">("follower");
-  const [partnerInputs, setPartnerInputs] = useState<Record<string, string>>({});
+  const [selectedRole, setSelectedRole] = useState<"leader" | "follower">(
+    "follower",
+  );
+  const [partnerInputs, setPartnerInputs] = useState<Record<string, string>>(
+    {},
+  );
   const [levelFilter, setLevelFilter] = useState<string>("all");
 
   const filtered =
@@ -19,7 +43,9 @@ export default function ClassBooking() {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-bold text-tango-ink dark:text-white">
-          {lang === "vi" ? "Đăng ký Lớp & Practilonga" : "Classes & Practilonga"}
+          {lang === "vi"
+            ? "Đăng ký Lớp & Practilonga"
+            : "Classes & Practilonga"}
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {lang === "vi"
@@ -84,7 +110,10 @@ export default function ClassBooking() {
         {filtered.map((cls) => {
           const enrollment = enrollments.find((e) => e.classId === cls.id);
           const leaderLeft = Math.max(0, cls.maxLeaders - cls.enrolledLeaders);
-          const followerLeft = Math.max(0, cls.maxFollowers - cls.enrolledFollowers);
+          const followerLeft = Math.max(
+            0,
+            cls.maxFollowers - cls.enrolledFollowers,
+          );
           const roleFull =
             selectedRole === "leader" ? leaderLeft === 0 : followerLeft === 0;
 
@@ -127,7 +156,9 @@ export default function ClassBooking() {
                     </span>
                   </div>
                   <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
-                    {leaderLeft > 0 ? `${leaderLeft} ${t.spotsLeft}` : t.fullWaitlist}
+                    {leaderLeft > 0
+                      ? `${leaderLeft} ${t.spotsLeft}`
+                      : t.fullWaitlist}
                   </p>
                 </div>
                 <div className="rounded-xl bg-tango-rose/10 p-2">
@@ -138,12 +169,22 @@ export default function ClassBooking() {
                     </span>
                   </div>
                   <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
-                    {followerLeft > 0 ? `${followerLeft} ${t.spotsLeft}` : t.fullWaitlist}
+                    {followerLeft > 0
+                      ? `${followerLeft} ${t.spotsLeft}`
+                      : t.fullWaitlist}
                   </p>
                 </div>
               </div>
 
-              {/* Action Area */}
+              {enrollment?.status === "confirmed" && (
+                <a
+                  className="accent text-sm underline"
+                  download="Ta.Tango.ics"
+                  href={calendar(cls)}
+                >
+                  {t.addToCalendar}
+                </a>
+              )}
               {enrollment ? (
                 <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-500/10 px-3 py-2 text-xs">
                   <span className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
@@ -153,8 +194,8 @@ export default function ClassBooking() {
                         ? `Đã giữ chỗ (${enrollment.danceRole === "leader" ? "Leader" : "Follower"})`
                         : `Confirmed (${enrollment.danceRole})`
                       : lang === "vi"
-                      ? "Đang ở Danh sách chờ (Waitlist)"
-                      : "On Waitlist"}
+                        ? "Đang ở Danh sách chờ (Waitlist)"
+                        : "On Waitlist"}
                   </span>
                   <button
                     onClick={() => cancelBooking(cls.id)}
@@ -200,8 +241,8 @@ export default function ClassBooking() {
                         ? `Vào danh sách chờ (${selectedRole === "leader" ? "Leader" : "Follower"})`
                         : `Join Waitlist (${selectedRole})`
                       : lang === "vi"
-                      ? `Đăng ký ngay (${selectedRole === "leader" ? "Leader" : "Follower"})`
-                      : `Reserve Spot (${selectedRole})`}
+                        ? `Đăng ký ngay (${selectedRole === "leader" ? "Leader" : "Follower"})`
+                        : `Reserve Spot (${selectedRole})`}
                   </button>
                 </div>
               )}

@@ -22,6 +22,8 @@ export interface StudentProfile {
 }
 
 export interface TangoClass {
+  startTime: string;
+  endTime: string;
   id: string;
   titleVi: string;
   titleEn: string;
@@ -39,7 +41,8 @@ export interface TangoClass {
   creditCost: number;
 }
 
-export type PassCategory = "single" | "first_time" | "session_pack" | "unlimited";
+export type PassCategory =
+  "single" | "first_time" | "session_pack" | "unlimited";
 
 export interface PackagePlan {
   id: string;
@@ -92,6 +95,9 @@ export interface SkillEvaluation {
 }
 
 export interface UserPassRecord {
+  userId: string;
+  paymentId: string;
+  freezeEnd?: string;
   id: string;
   packageId: string;
   packageCode: string;
@@ -105,10 +111,16 @@ export interface UserPassRecord {
   expiresAt: string | null;
   freezeDaysAllowed: number;
   freezeUsed: boolean;
-  status: "pending_activation" | "active" | "frozen" | "expired";
+  status: "pending_activation" | "active" | "frozen" | "expired" | "exhausted";
 }
 
 export interface PaymentRecord {
+  accountNo: string;
+  bankId: string;
+  accountName: string;
+  approvedAt?: string;
+  reviewer?: string;
+  bonus: number;
   id: string;
   userId: string;
   studentCode: string;
@@ -128,26 +140,7 @@ export interface PaymentRecord {
   createdAt: string;
 }
 
-export interface MemberRecord {
-  id: string;
-  studentCode: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  birthday: string;
-  role: UserRole;
-  danceRole: DanceRole;
-  level: DanceLevel;
-  qrToken: string;
-  activePassNameVi: string;
-  activePassNameEn: string;
-  passStatus: "pending_activation" | "active" | "frozen" | "expired" | "none";
-  remainingCredits: number | null; // null = Unlimited
-  expiresAt: string | null;
-  totalAttended: number;
-  attendedDates: string[];
-  lastCheckInAt: string | null;
-}
+export interface MemberRecord extends StudentProfile {}
 
 export interface EnrollmentRecord {
   classId: string;
@@ -166,6 +159,9 @@ export interface StudioSettings {
 }
 
 export interface AttendanceRecord {
+  userId: string;
+  passId: string;
+  teacher: string;
   id: string;
   classId: string;
   classTitleVi: string;

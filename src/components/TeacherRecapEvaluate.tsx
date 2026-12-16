@@ -3,14 +3,21 @@
 import React, { useState } from "react";
 import { BookOpen, CheckCircle2, ClipboardCheck, Video } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { DEMO_STUDENT } from "@/lib/seedData";
 
 export default function TeacherRecapEvaluate({
   mode,
 }: {
   mode: "recap" | "evaluate";
 }) {
-  const { lang, classes, classRecaps, addClassRecap, addTeacherEvaluation } = useApp();
+  const {
+    lang,
+    members,
+    currentUser,
+    classes,
+    classRecaps,
+    addClassRecap,
+    addTeacherEvaluation,
+  } = useApp();
 
   // Recap form state
   const [classId, setClassId] = useState(classes[0]?.id || "");
@@ -19,6 +26,7 @@ export default function TeacherRecapEvaluate({
   const [videoUrl, setVideoUrl] = useState("");
   const [recapSaved, setRecapSaved] = useState(false);
 
+  const [userId, choose] = useState("");
   // Evaluation form state (5 Tango skills)
   const [skills, setSkills] = useState({
     posture: 8,
@@ -31,7 +39,7 @@ export default function TeacherRecapEvaluate({
   const [evalSaved, setEvalSaved] = useState(false);
 
   if (mode === "recap") {
-    const handlePublishRecap = (e: React.FormEvent) => {
+    const handlePublishRecap = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!summaryVi.trim()) return;
       const cls = classes.find((c) => c.id === classId) || classes[0];
@@ -39,17 +47,23 @@ export default function TeacherRecapEvaluate({
         .split("\n")
         .map((s) => s.trim())
         .filter(Boolean);
-      addClassRecap({
-        classId: cls.id,
-        classTitleVi: cls.titleVi,
-        classTitleEn: cls.titleEn,
-        teacherName: cls.teacherName,
-        summaryVi: summaryVi.trim(),
-        summaryEn: summaryVi.trim(),
-        keyPointsVi: pts.length ? pts : ["Giữ trục vững và lắng nghe nhạc"],
-        keyPointsEn: pts.length ? pts : ["Keep a grounded axis and listen to the music"],
-        videoUrl: videoUrl.trim() || "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      });
+      if (
+        !cls ||
+        !(await addClassRecap({
+          classId: cls.id,
+          classTitleVi: cls.titleVi,
+          classTitleEn: cls.titleEn,
+          teacherName: cls.teacherName,
+          summaryVi: summaryVi.trim(),
+          summaryEn: summaryVi.trim(),
+          keyPointsVi: pts.length ? pts : ["Giữ trục vững và lắng nghe nhạc"],
+          keyPointsEn: pts.length
+            ? pts
+            : ["Keep a grounded axis and listen to the music"],
+          videoUrl: videoUrl.trim(),
+        }))
+      )
+        return;
       setSummaryVi("");
       setPointsText("");
       setVideoUrl("");
@@ -76,7 +90,7 @@ export default function TeacherRecapEvaluate({
           >
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
-                {lang === "vi" ? c.titleVi : c.titleEn}
+                {c.dayLabelVi} · {lang === "vi" ? c.titleVi : c.titleEn}
               </option>
             ))}
           </select>
@@ -120,8 +134,8 @@ export default function TeacherRecapEvaluate({
                 ? "✓ Đã gửi bài ôn tập tới học viên!"
                 : "✓ Recap published to students!"
               : lang === "vi"
-              ? "Đăng Class Recap ngay"
-              : "Publish Class Recap"}
+                ? "Đăng Class Recap ngay"
+                : "Publish Class Recap"}
           </button>
         </form>
 
@@ -153,18 +167,22 @@ export default function TeacherRecapEvaluate({
     { key: "connection", vi: "Kết nối (Connection)", en: "Connection" },
   ] as const;
 
-  const handleSaveEval = (e: React.FormEvent) => {
+  const handleSaveEval = async (e: React.FormEvent) => {
     e.preventDefault();
-    addTeacherEvaluation({
-      teacherName: "Maestro Fa",
-      ...skills,
-      noteVi:
-        noteVi.trim() ||
-        "Tiến bộ rõ rệt về độ mềm mại và lắng nghe bạn nhảy! Tiếp tục phát huy nhé.",
-      noteEn:
-        noteVi.trim() ||
-        "Noticeable progress in softness and partner listening! Keep it up.",
-    });
+    if (
+      !(await addTeacherEvaluation({
+        userId,
+        teacherName: currentUser!.fullName,
+        ...skills,
+        noteVi:
+          noteVi.trim() ||
+          "Tiến bộ rõ rệt về độ mềm mại và lắng nghe bạn nhảy! Tiếp tục phát huy nhé.",
+        noteEn:
+          noteVi.trim() ||
+          "Noticeable progress in softness and partner listening! Keep it up.",
+      }))
+    )
+      return;
     setNoteVi("");
     setEvalSaved(true);
     setTimeout(() => setEvalSaved(false), 2000);
@@ -178,11 +196,23 @@ export default function TeacherRecapEvaluate({
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-1.5 text-sm font-bold text-tango-ink dark:text-white">
           <ClipboardCheck className="h-4 w-4 text-tango-rose" />
-          {lang === "vi" ? "Nhận xét 5 kỹ năng Tango" : "5-Skill Tango Evaluation"}
+          {lang === "vi"
+            ? "Nhận xét 5 kỹ năng Tango"
+            : "5-Skill Tango Evaluation"}
         </h3>
-        <span className="rounded-full bg-tango-teal/10 px-2.5 py-0.5 text-[11px] font-bold text-tango-teal">
-          {DEMO_STUDENT.fullName}
-        </span>
+        <select
+          className="field"
+          required
+          value={userId}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">Chọn học viên / Student</option>
+          {members.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.fullName} · {m.studentCode}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="space-y-2.5 pt-1">

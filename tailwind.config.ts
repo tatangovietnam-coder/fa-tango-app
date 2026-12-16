@@ -10,18 +10,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Brand Palette extracted from Wednesday Practilonga hosted by Fa TANGO
+        // Brand Palette extracted from Wednesday Practilonga hosted by Ta.Tango
         tango: {
-          teal: "#0D7A72",
-          "teal-light": "#14998F",
-          "teal-dark": "#074E49",
-          rose: "#F24B59",
+          teal: "#9b193d",
+          "teal-light": "#c02a4f",
+          "teal-dark": "#66132b",
+          rose: "#b3264c",
           "rose-dark": "#D63342",
           orange: "#F77F38",
           amber: "#F4B93B",
-          ivory: "#FAF8F5",
-          obsidian: "#0B1515",
-          surface: "#122121",
+          ivory: "#fbf9f6",
+          obsidian: "#1d161a",
+          surface: "#2c2227",
           ink: "#1E2424",
         },
       },
