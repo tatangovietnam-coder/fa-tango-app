@@ -1,0 +1,66 @@
+// Ta.Tango • Dán vào Tiện ích mở rộng > Apps Script của bảng Tổng quan.
+// Chạy caiDat một lần. Không gửi mã kết nối cho người khác.
+function caiDat() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  if (!book || book.getId() !== '19KHErO2m6MO6Pj_yIXNpiqpfRSeL1F5XBmXInYkZBX8') throw Error('Hãy mở Apps Script từ đúng bảng Ta.Tango.');
+  dongBoTaTango();
+  const old = ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='dongBoTaTango');
+  ScriptApp.newTrigger('dongBoTaTango').timeBased().everyMinutes(5).create();
+  old.forEach(t=>ScriptApp.deleteTrigger(t));
+}
+
+function dongBoTaTango() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw Error('Đang có một lần đồng bộ khác.');
+  try {
+    const id = '19KHErO2m6MO6Pj_yIXNpiqpfRSeL1F5XBmXInYkZBX8';
+    const file = DriveApp.getFileById(id);
+    const allowed = [
+      'eff47056d425e3bd52db047e03276e83a01d564a111c04037919d03b13f03cf5',
+      '60f3160edc60b51fe071f0531ff254204b74951993cb4644ae922fda9dc38f57'
+    ];
+    const sha = s=>Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8)
+       .map(n=>(n&255).toString(16).padStart(2,'0')).join('');
+    const users = [file.getOwner()].concat(file.getEditors(),file.getViewers());
+    if(file.getSharingAccess()!==DriveApp.Access.PRIVATE ||
+       users.some(u=>!u||!allowed.includes(sha(u.getEmail().toLowerCase()))))
+      throw Error('Đã dừng đồng bộ. Kiểm tra lại quyền chia sẻ Drive.');
+    const book = SpreadsheetApp.openById(id);
+    const labels = [["Học viên",6],["Mua gói",8],["Đăng ký lớp",7],["Điểm danh",9],["Thẻ tập",8],["Doanh thu",5],["Nhân viên",6]];
+    const dashboard = book.getSheetByName('Tổng quan');
+    const response = UrlFetchApp.fetch('__URL__/rest/v1/rpc/tt_sheet_data',{
+      method:'post',contentType:'application/json',
+      headers:{apikey:'__PUBLIC__'},
+      payload:JSON.stringify({sync_key:'__SECRET__'}),
+      muteHttpExceptions:true,followRedirects:false
+    });
+    if(response.getResponseCode()!==200) throw Error('Không tải được báo cáo. Kiểm tra mã kết nối trong app.');
+    const data=JSON.parse(response.getContentText('UTF-8'));
+    if(!dashboard||!Array.isArray(data)||data.length!==labels.length)throw Error('Sai cấu trúc báo cáo.');
+    const sheets=labels.map(([name,width],i)=>{
+      const sh=book.getSheetByName(name);
+      if(!sh || !Array.isArray(data[i]) || !data[i].every(row=>row.length===width))
+        throw Error('Kiểm tra trang '+name);
+      return sh;
+    });
+    const clean=v=>v==null?'':typeof v==='string'&&/^\s*[=+@-]/.test(v)?"'"+v:v;
+    dashboard.getRange('D2').setValue('   Đang đồng bộ…');
+    sheets.forEach((sheet,i)=>{
+      const rows=data[i].map(row=>row.map(clean)), width=labels[i][1];
+      const last=sheet.getLastRow();
+      const n=rows.length;
+      if(sheet.getMaxRows()<n+2)sheet.insertRowsAfter(sheet.getMaxRows(),n+2-sheet.getMaxRows());
+      if(n){
+        sheet.getRange(3,1,n,width).setValues(rows);
+        sheet.getRange(3,1,n).setNumberFormat('dd/mm/yyyy hh:mm');
+        if(i===1||i===2)sheet.getRange(3,i===1?7:5,n).setNumberFormat('dd/mm/yyyy hh:mm');
+        if(i===4)sheet.getRange(3,7,n).setNumberFormat('dd/mm/yyyy');
+        if(i===1||i===5)sheet.getRange(3,i===1?5:4,n).setNumberFormat('#,##0');
+      }
+      if(last>n+2)sheet.getRange(n+3,1,last-n-2,width).clearContent();
+    });
+    SpreadsheetApp.flush();
+    dashboard.getRange('D2').setValue('   Đã cập nhật    •    '+Utilities.formatDate(new Date(),'Asia/Ho_Chi_Minh','dd/MM/yyyy HH:mm')+'    (VN)');
+    SpreadsheetApp.flush();
+  } finally {lock.releaseLock();}
+}

@@ -1,5 +1,5 @@
 export type Language = "vi" | "en";
-export type UserRole = "student" | "teacher" | "admin";
+export type UserRole = "student" | "teacher" | "admin" | "reception";
 export type DanceRole = "leader" | "follower" | "both";
 export type DanceLevel = "beginner" | "improver" | "intermediate" | "advanced";
 
@@ -169,7 +169,7 @@ export interface AttendanceRecord {
   studentCode: string;
   studentName: string;
   checkedInAt: string;
-  method: "qr" | "manual" | "counter_sale";
+  method: "qr" | "self" | "manual" | "counter_sale";
   noteVi: string;
   noteEn: string;
 }

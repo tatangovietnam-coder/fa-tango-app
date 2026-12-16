@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { setPromoExpiry } from "./promotions.mjs";
 const db = new PGlite({ extensions: { pgcrypto } });
 const one = async (s, args = []) =>
   Object.values((await db.query(s, args)).rows[0])[0];
@@ -13,8 +14,11 @@ try {
 create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql as $$ select current_setting('app.id')::uuid $$;`);
   await db.exec(readFileSync("supabase/ALL_IN_ONE_SETUP.sql", "utf8"));
+  await db.exec(readFileSync("supabase/attendance_staff.sql", "utf8"));
+  await db.exec(readFileSync("supabase/sheets.sql", "utf8"));
+  await setPromoExpiry(db, 365);
   const people = {};
-  for (const role of ["student", "teacher", "admin"]) {
+  for (const role of ["student", "teacher", "admin", "desk"]) {
     const email = role + "@example.invalid";
     const id = await one(
       `insert into auth.users values(gen_random_uuid(), $1,now(),'{"full_name":"Test User","phone":"0900000001","birthday":"1990-03-01"}') returning id`,
@@ -30,12 +34,20 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     };
     await one("select set_config('app.id',$1,false)", [id]);
     await one("select tt_state()");
-    await db.query("update profiles set role=$1 where id=$2", [role, id]);
+    await db.query("update profiles set role=$1 where id=$2", [
+      role === "desk" ? "student" : role,
+      id,
+    ]);
   }
   await db.query(
     `insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location) values('Test','Test','beginner','Teacher',now(),now()+interval '1 hour','Studio')`,
   );
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const origin =
+    "http://127.0.0.1:" + Number(process.env.TATANGO_TEST_PORT || 3000);
+  const page = await browser.newPage({
+    serviceWorkers: "block",
+    viewport: { width: 390, height: 844 },
+  });
   page.setDefaultTimeout(5000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("dialog", (d) => d.accept());
@@ -43,7 +55,7 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     const req = route.request(),
       url = new URL(req.url()),
       path = url.pathname;
-    if (url.hostname === "127.0.0.1" && path !== "/api/concierge")
+    if (url.origin === origin && path !== "/api/concierge")
       return route.continue();
     if (path === "/api/concierge")
       return route.fulfill({ json: { fallback: true } });
@@ -90,6 +102,17 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
           args.accept,
           args.reference,
         ]);
+      else if (path.endsWith("/tt_sheet_connect"))
+        json = await one("select tt_sheet_connect($1)", [args.enabled]);
+      else if (path.endsWith("/tt_staff")) {
+        await one("select tt_staff($1,$2,$3)", [
+          args.member_id,
+          args.expected,
+          args.desired,
+        ]);
+        return route.fulfill({ status: 204 });
+      } else if (path.endsWith("/tt_class_code"))
+        json = await one("select tt_class_code($1)", [args.session_id]);
       else if (path.endsWith("/tt_checkin"))
         json = await one("select tt_checkin($1,$2,$3)", [
           args.token,
@@ -127,7 +150,7 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     await click("Đăng xuất");
     await page.locator(".login").waitFor();
   };
-  await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle" });
+  await page.goto(origin, { waitUntil: "networkidle" });
   await page.locator(".plan").first().getByRole("button").click();
   for (const [field, value] of Object.entries({
     name: "Test User",
@@ -187,7 +210,7 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await login("teacher");
   await click("Quét QR");
   const code = await one(
-    "select student_code from profiles where role='student'",
+    "select student_code from profiles where id=(select id from auth.users where email='student@example.invalid')",
   );
   await page.locator(".panel input").fill(code);
   await click("Điểm danh thủ công");
@@ -199,11 +222,80 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await logout();
   await login("admin");
   await page.locator(".dock button").nth(1).click();
-  await page.locator("details summary").click();
+  await page.locator("details summary").filter({ hasText: code }).click();
   await page.getByText(/Thủ công/).waitFor();
+  await db.exec(
+    "insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location) values('Lớp QR','QR','beginner','Teacher',now()+interval '1 minute',now()+interval '60 minutes','Studio')",
+  );
+  await page.getByText(/Quản lý nhân viên/).click();
+  await page
+    .getByPlaceholder("Tìm tài khoản theo mã, tên hoặc email")
+    .fill("desk@example.invalid");
+  await page
+    .locator("[data-staff-account]")
+    .filter({ hasText: "desk@example.invalid" })
+    .getByRole("button", { name: "Tiếp tân", exact: true })
+    .click();
+  await page.getByText(/→ Tiếp tân/).waitFor();
+  await logout();
+  await login("desk");
+  await click("Quét QR");
+  await page.getByLabel("Lớp", { exact: true }).selectOption({ index: 1 });
+  await click("Hiện QR cho học viên tự quét");
+  const svg = await page
+    .locator("svg[height='340']")
+    .evaluate((el) => new XMLSerializer().serializeToString(el));
+  await logout();
+  await login("student");
+  await click("Thẻ QR");
+  // Feed the actual class SVG to the camera decoder using a local video stream.
+  await page.evaluate(async (svg) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 640;
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await img.decode();
+    const g = c.getContext("2d");
+    navigator.mediaDevices.getUserMedia = async () => {
+      const stream = c.captureStream(12);
+      const clock = setInterval(() => {
+        if (!stream.active) {
+          clearInterval(clock);
+          return;
+        }
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, 640, 640);
+        g.drawImage(img, 65, 65, 510, 510);
+      }, 100);
+      return stream;
+    };
+  }, svg);
+  await click("Quét mã lớp");
+  await click("Xác nhận điểm danh");
+  await page.getByText(/8 \/ 10 buổi còn lại/).waitFor();
+  await logout();
+  await login("admin");
+  await page.locator(".dock button").nth(1).click();
+  await page.getByText(/Quản lý nhân viên/).click();
+  await page
+    .locator("[data-staff-account]")
+    .filter({ hasText: "desk@example.invalid" })
+    .getByText("Thu hồi quyền")
+    .click();
+  await page.getByText(/→ Học viên/).waitFor();
+  await click("Chăm sóc");
+  await click("Thiết lập đồng bộ mỗi 5 phút");
+  await click("Tạo mã Apps Script");
+  const template = await page
+    .locator('textarea[aria-label="Apps Script"]')
+    .inputValue();
+  assert.ok(!/__SECRET__|__PUBLIC__|__URL__/.test(template));
+  assert.ok(template.includes("everyMinutes(5)"));
+  await click("Ngắt đồng bộ");
+  await page.getByText(/Đã ngắt quyền đọc/).waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: Chrome mobile, mocked auth, real PostgreSQL functions, checkout → review → teacher → student credits → admin attendance.",
+    "PASS: Chrome mobile, mocked auth, real PostgreSQL functions, checkout → review → teacher → student credits → admin attendance, reception, rotating QR, self check-in and Sheets key rotation.",
   );
 } finally {
   console.log(errors);

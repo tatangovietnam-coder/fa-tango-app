@@ -31,6 +31,10 @@ import type {
 } from "@/lib/types";
 
 type Studio = {
+  staff: Pick<
+    StudentProfile,
+    "id" | "fullName" | "studentCode" | "email" | "role"
+  >[];
   currentUser: StudentProfile | null;
   members: MemberRecord[];
   passes: UserPassRecord[];
@@ -46,6 +50,7 @@ type Studio = {
   studioSettings: StudioSettings;
 };
 const initial: Studio = {
+  staff: [],
   currentUser: null,
   members: [],
   passes: [],
@@ -68,6 +73,19 @@ const initial: Studio = {
   },
 };
 const messages: Record<string, string[]> = {
+  FORBIDDEN: ["Bạn chưa có quyền thực hiện thao tác này.", "Access denied."],
+  STALE_ROLE: [
+    "Quyền đã thay đổi. Hãy tải lại danh sách.",
+    "Role changed. Refresh the list.",
+  ],
+  QR_WINDOW: [
+    "Chỉ mở mã lớp từ 30 phút trước giờ học đến hết buổi.",
+    "Codes are available from 30 minutes before class until it ends.",
+  ],
+  EXPIRED_QR: [
+    "Mã đã hết hạn hoặc không hợp lệ. Hãy quét lại mã tại lớp.",
+    "Invalid or expired code. Scan again.",
+  ],
   FIRST_ONLY: [
     "Vé lần đầu chỉ dành cho học viên mới.",
     "This pass is for new members only.",
@@ -126,6 +144,14 @@ function useStudio() {
     account = useRef<string | null>(null);
   const { currentUser, packages, passes, payments } = studio;
   const role = currentUser?.role;
+  const previousRole = useRef(role);
+  useEffect(() => {
+    if (previousRole.current && role && previousRole.current !== role) {
+      setTab("home");
+      setProfileModalOpen(false);
+    }
+    previousRole.current = role;
+  }, [role]);
   const setActiveTab = (s: string) => {
     setTab(s);
     window.scrollTo(0, 0);
@@ -215,6 +241,7 @@ function useStudio() {
       c.dayLabelEn = label("en-GB");
       c.timeRange = time(date) + " – " + time(new Date(c.endTime));
     }
+
     setStudio(next);
     setIssue("");
     showAuth(false);
@@ -388,6 +415,10 @@ function useStudio() {
       run("tt_order", { plan, voucher }),
     review: (order_id: string, accept: boolean, reference: string) =>
       run("tt_review", { order_id, accept, reference }),
+    sheetConnect: (enabled: boolean) => run("tt_sheet_connect", { enabled }),
+    setStaffRole: (member_id: string, expected: string, desired: string) =>
+      run("tt_staff", { member_id, expected, desired }),
+    classCode: (session_id: string) => run("tt_class_code", { session_id }),
     checkInByQr: (token: string, session_id: string, via: string) =>
       run("tt_checkin", { token, session_id, via }),
     bookClass: (classId: string, danceRole: string, partnerName?: string) =>

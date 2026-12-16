@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "node --experimental-strip-types tests/studio.mjs",
     "test:browser": "node tests/browser.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "node tests/verify.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.10",

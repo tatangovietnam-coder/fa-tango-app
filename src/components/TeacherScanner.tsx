@@ -1,3 +1,4 @@
+import { ClassCode } from "./ClassCheckin";
 import { useEffect, useState, useRef } from "react";
 import type { Html5Qrcode } from "html5-qrcode";
 import { useApp } from "@/context/AppContext";
@@ -85,6 +86,7 @@ export default function TeacherScanner() {
                 </option>
               ))}
             </select>
+            <ClassCode key={id} id={id} />
             <div id="tatango-reader" />
             <button
               className="primary w-full"
@@ -141,8 +143,13 @@ export default function TeacherScanner() {
                 <hr />
                 {a.studentName} · {a.studentCode}
                 <p className="muted">
-                  {stamp(a.checkedInAt)} · {a.method} ·{" "}
-                  {vi ? a.noteVi : a.noteEn}
+                  {stamp(a.checkedInAt)} ·{" "}
+                  {a.method === "self"
+                    ? vi
+                      ? "Tự quét QR"
+                      : "Self QR"
+                    : a.method}{" "}
+                  · {vi ? a.noteVi : a.noteEn}
                 </p>
               </div>
             ))}

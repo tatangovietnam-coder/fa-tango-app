@@ -7,6 +7,7 @@ export const translations = {
     roles: {
       student: "Học viên",
       teacher: "Giáo viên",
+      reception: "Tiếp tân",
       admin: "Quản trị",
     },
     nav: {
@@ -52,6 +53,7 @@ export const translations = {
     roles: {
       student: "Student",
       teacher: "Teacher",
+      reception: "Reception",
       admin: "Admin",
     },
     nav: {

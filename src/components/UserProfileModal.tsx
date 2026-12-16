@@ -36,6 +36,7 @@ export default function UserProfileModal() {
 
   const roleColors = {
     student: "bg-tango-teal/15 text-tango-teal-dark dark:text-teal-300",
+    reception: "bg-tango-teal/15 text-tango-teal-dark dark:text-teal-300",
     teacher: "bg-tango-orange/15 text-tango-orange",
     admin: "bg-tango-rose/15 text-tango-rose",
   };
@@ -207,7 +208,8 @@ export default function UserProfileModal() {
                 : "My passes & attendance"}
             </button>
           )}
-          {currentUser.role === "teacher" && (
+          {(currentUser.role === "teacher" ||
+            currentUser.role === "reception") && (
             <button
               onClick={() => {
                 setProfileModalOpen(false);

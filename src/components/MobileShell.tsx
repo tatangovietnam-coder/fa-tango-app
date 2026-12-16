@@ -66,17 +66,19 @@ export default function MobileShell() {
           { id: "care", label: t.nav.care, icon: HeartHandshake },
           { id: "scan", label: t.nav.scan, icon: ScanLine },
         ]
-      : role === "teacher"
-        ? [
-            { id: "scan", label: t.nav.scan, icon: ScanLine },
-            { id: "recap", label: t.nav.recap, icon: BookOpen },
-            { id: "evaluate", label: t.nav.evaluate, icon: ClipboardCheck },
-          ]
-        : [
-            { id: "mypass", label: t.nav.mypass, icon: QrCode },
-            { id: "classes", label: t.nav.classes, icon: Calendar },
-            { id: "journey", label: t.nav.journey, icon: TrendingUp },
-          ]),
+      : role === "reception"
+        ? [{ id: "scan", label: t.nav.scan, icon: ScanLine }]
+        : role === "teacher"
+          ? [
+              { id: "scan", label: t.nav.scan, icon: ScanLine },
+              { id: "recap", label: t.nav.recap, icon: BookOpen },
+              { id: "evaluate", label: t.nav.evaluate, icon: ClipboardCheck },
+            ]
+          : [
+              { id: "mypass", label: t.nav.mypass, icon: QrCode },
+              { id: "classes", label: t.nav.classes, icon: Calendar },
+              { id: "journey", label: t.nav.journey, icon: TrendingUp },
+            ]),
   ];
   function jump(id: string) {
     go("home");
@@ -184,6 +186,7 @@ export default function MobileShell() {
             {tab === "journey" && <StudentJourney />}
           </>
         )}
+        {user && role === "reception" && tab === "scan" && <TeacherScanner />}
         {user && (role === "teacher" || role === "admin") && (
           <>
             {tab === "scan" && <TeacherScanner />}

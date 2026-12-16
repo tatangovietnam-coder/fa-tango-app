@@ -1,3 +1,4 @@
+import StaffAccess from "./StaffAccess";
 import { useState } from "react";
 import { useApp } from "@/context/AppContext";
 import { money, status, stamp } from "@/lib/display";
@@ -20,6 +21,7 @@ export default function AdminMemberTracker() {
   return (
     <div className="space-y-4">
       <h2 className="display">{vi ? "Quản lý học viên" : "Members"}</h2>
+      <StaffAccess />
       <div className="panel grid grid-cols-3 gap-2 text-center text-sm">
         {[
           [buyers.size, vi ? "Người mua" : "Buyers"],
@@ -125,8 +127,16 @@ export default function AdminMemberTracker() {
                 <b>{vi ? a.classTitleVi : a.classTitleEn}</b>
                 <p>
                   {stamp(a.checkedInAt)} ·{" "}
-                  {a.method === "qr" ? "QR" : vi ? "Thủ công" : "Manual"} ·{" "}
-                  {a.teacher}
+                  {a.method === "self"
+                    ? vi
+                      ? "Tự quét QR"
+                      : "Self QR"
+                    : a.method === "qr"
+                      ? "QR"
+                      : vi
+                        ? "Thủ công"
+                        : "Manual"}{" "}
+                  · {a.teacher}
                 </p>
                 <p className="muted">
                   {vi ? a.noteVi : a.noteEn} ·{" "}

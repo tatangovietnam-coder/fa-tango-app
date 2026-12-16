@@ -5,6 +5,7 @@
 
 # Next.js
 /.next/
+/.verify-*/
 /out/
 /build
 

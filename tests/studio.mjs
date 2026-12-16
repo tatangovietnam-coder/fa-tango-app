@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { bankEvent } from "../src/lib/sepay.ts";
+import { setPromoExpiry } from "./promotions.mjs";
 const db = new PGlite({ extensions: { pgcrypto } });
 const query = async (sql, args = []) => (await db.query(sql, args)).rows[0];
 const val = async (sql, args) => Object.values(await query(sql, args))[0];
@@ -21,6 +22,9 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   assert.equal(intentOf("birthday gift"), "promo");
   await db.exec(file("ALL_IN_ONE_SETUP"));
   await db.exec(file("registration_catalog"));
+  await db.exec(file("attendance_staff"));
+  await db.exec(file("sheets"));
+  await setPromoExpiry(db, -1);
   let ids = [];
   for (const role of ["student", "teacher", "admin", "student"]) {
     const id = await val(
@@ -48,6 +52,15 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   const cls = await val(
     `insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location) values('Test','Test','beginner','Teacher',now(),now()+interval '1 hour','Studio') returning id`,
   );
+  await signIn(student);
+  assert.equal((await state()).promotions?.length ?? 0, 0);
+  await assert.rejects(
+    val(
+      "select tt_order((select id from packages where code='PACK10'),'BRINGFRIEND')",
+    ),
+    /BAD_PROMO/,
+  );
+  await setPromoExpiry(db, 365);
   await db.exec("set role anon");
   await assert.rejects(state, /permission denied/);
   await db.exec("set role authenticated");
@@ -205,8 +218,78 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await assert.rejects(order("PACK15", "TANGOBDAY"), /BAD_PROMO/);
   await assert.rejects(val("select tt_update('toggle','{}')"), /FORBIDDEN/);
   await assert.rejects(val("select tt_update('settings','{}')"), /FORBIDDEN/);
+  await assert.rejects(val("select tt_class_code($1)", [cls]), /QR_WINDOW/);
+  const assign = (id, from, to) =>
+    val("select tt_staff($1,$2,$3)", [id, from, to]);
+  await assert.rejects(assign(other, "student", "reception"), /FORBIDDEN/);
+  await signIn(admin);
+  await assert.rejects(assign(admin, "admin", "teacher"), /FORBIDDEN/);
+  await assert.rejects(assign(other, "student", "admin"), /FORBIDDEN/);
+  await assign(other, "student", "reception");
+  await assert.rejects(assign(other, "student", "teacher"), /STALE_ROLE/);
+  assert.equal((await state()).staff.length, 2);
+  await signIn(other);
+  assert.equal((await state()).members, null);
+  await assert.rejects(review(oid, "INVALID"), /FORBIDDEN/);
+  await assert.rejects(val("select tt_update('book','{}')"), /FORBIDDEN/);
+  await assert.rejects(scan(), /DUPLICATE_SCAN/);
+  await db.exec("reset role");
+  const extra = await val(
+    "insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location) values('Test2','Test2','beginner','Teacher',now(),now()+interval '1 hour','Studio') returning id",
+  );
+  await db.exec("set role authenticated");
+  const codeFor = () => val("select tt_class_code($1)", [extra]);
+  const self = (code) => val("select tt_checkin($1,$2,'self')", [code, extra]);
+  const stale = await codeFor();
+  await signIn(admin);
+  await assign(other, "reception", "student");
+  await signIn(other);
+  await assert.rejects(codeFor(), /QR_WINDOW/);
+  await assert.rejects(scan(), /FORBIDDEN/);
+  await signIn(student);
+  await assert.rejects(self(stale), /EXPIRED_QR/);
+  await signIn(teacher);
+  const valid = await codeFor();
+  await signIn(student);
+  await assert.rejects(self(token), /EXPIRED_QR/);
+  await self(valid);
+  await assert.rejects(self(valid), /DUPLICATE_SCAN/);
+  const latest = (await state()).attendanceLogs.find(
+    (a) => a.class_id === extra,
+  );
+  assert.equal(latest.method, "self");
+  assert.equal(latest.credits_before, 16);
+  assert.equal(latest.credits_after, 15);
+  await signIn(admin);
+  await assign(other, "student", "reception");
+  await signIn(other);
+  assert.equal((await state()).attendanceLogs.length, 3);
+  await assert.rejects(
+    val("select tt_checkin($1,$2,'qr')", [token, extra]),
+    /DUPLICATE_SCAN/,
+  );
+  await db.exec("reset role");
+  assert.equal(await val("select count(*)::int from tt_role_history"), 3);
+  await signIn(student);
+  await assert.rejects(val("select tt_sheet_connect(true)"), /FORBIDDEN/);
+  await signIn(admin);
+  const access = await val("select tt_sheet_connect(true)");
+  await db.exec("set role anon");
+  const reportRows = async (key) => val("select tt_sheet_data($1)", [key]);
+  await assert.rejects(reportRows("bad"), /FORBIDDEN/);
+  const sheets = await reportRows(access);
+  assert.deepEqual(
+    sheets.map((rows) => rows[0]?.length ?? 0),
+    [6, 8, 0, 9, 8, 5, 6],
+  );
+  assert.equal(sheets[3].length, 3);
+  assert.equal(sheets[6].length, 3);
+  assert.ok(!JSON.stringify(sheets).includes(token));
+  await db.exec("set role authenticated");
+  await val("select tt_sheet_connect(false)");
+  await assert.rejects(reportRows(access), /FORBIDDEN/);
   console.log(
-    "PASS: migrations, role isolation, checkout, promos, HMAC, bank matching, retries, manual review, QR, attendance and reporting",
+    "PASS: sheets, staff, self check-in, migrations, role isolation, checkout, promos, HMAC, bank matching, retries, manual review, QR, attendance and reporting",
   );
 } catch (e) {
   console.error(e.message, e.where, e.stack?.split("\n").slice(-3));

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import {SelfCheckin} from "./ClassCheckin";
 import { QRCodeSVG } from "qrcode.react";
 import { useApp } from "@/context/AppContext";
 import { money, status, stamp } from "@/lib/display";
@@ -17,6 +18,7 @@ export default function StudentHome() {
   if (!u) return null;
   return (
     <div className="space-y-4">
+      <SelfCheckin/>
       <div className="panel flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="display">{u.fullName}</h2>
