@@ -34,9 +34,9 @@ const CARE_CANDIDATES: CareCandidate[] = [
     detailVi: "Còn 2 buổi (Gói 10 buổi)",
     detailEn: "2 credits left (10-Session Pass)",
     msgVi:
-      "Chào Minh Anh 🌹 Gói tập Fa TANGO của bạn còn 2 buổi nữa nhé! Bạn có thể xem gói 3-Month Unlimited (1,150k · ~88.5k/tối) trên app để tiết kiệm hơn cho mỗi tối Thứ Tư tại CECI nha.",
+      "Chào Minh Anh 🌹 Gói tập Ta.Tango của bạn còn 2 buổi nữa nhé! Bạn có thể xem gói 3-Month Unlimited (1,150k · ~88.5k/tối) trên app để tiết kiệm hơn cho mỗi tối Thứ Tư tại CECI nha.",
     msgEn:
-      "Hi Minh Anh 🌹 You have 2 sessions left on your Fa TANGO pass! Check out our 3-Month Unlimited (1,150k · ~88.5k/night) in the app to save more every Wednesday at CECI.",
+      "Hi Minh Anh 🌹 You have 2 sessions left on your Ta.Tango pass! Check out our 3-Month Unlimited (1,150k · ~88.5k/night) in the app to save more every Wednesday at CECI.",
   },
   {
     id: "care-2",

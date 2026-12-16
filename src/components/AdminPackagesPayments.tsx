@@ -121,6 +121,7 @@ export default function AdminPackagesPayments() {
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-tango-teal dark:text-tango-amber">
                     {pay.transferCode}
+                    {pay.bankRefCode ? ` · Ref: ${pay.bankRefCode}` : ""}
                   </p>
                 </div>
                 <p className="text-sm font-extrabold text-tango-rose">
@@ -139,7 +140,14 @@ export default function AdminPackagesPayments() {
                   </button>
                 ) : (
                   <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    ✓ {lang === "vi" ? "Đã duyệt (Chờ check-in đầu)" : "Approved (Pending 1st scan)"}
+                    ✓{" "}
+                    {pay.verificationMode === "auto_verified"
+                      ? lang === "vi"
+                        ? "Tự động xác thực & Đã cấp gói"
+                        : "Auto-verified & Issued"
+                      : lang === "vi"
+                      ? "Đã duyệt (Chờ check-in đầu)"
+                      : "Approved (Pending 1st scan)"}
                   </span>
                 )}
               </div>

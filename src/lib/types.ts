@@ -7,6 +7,7 @@ export interface StudentProfile {
   id: string;
   studentCode: string;
   fullName: string;
+  email: string;
   phone: string;
   birthday: string; // YYYY-MM-DD
   role: UserRole;
@@ -109,16 +110,43 @@ export interface UserPassRecord {
 
 export interface PaymentRecord {
   id: string;
+  userId: string;
   studentCode: string;
   studentName: string;
+  studentEmail?: string;
+  studentPhone?: string;
   packageId: string;
+  packageCode: string;
   packageNameVi: string;
   packageNameEn: string;
   amountVnd: number;
   promoCode?: string;
   transferCode: string;
+  bankRefCode?: string;
+  verificationMode?: "auto_verified" | "manual_verified" | "pending";
   status: "pending" | "approved" | "rejected";
   createdAt: string;
+}
+
+export interface MemberRecord {
+  id: string;
+  studentCode: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  birthday: string;
+  role: UserRole;
+  danceRole: DanceRole;
+  level: DanceLevel;
+  qrToken: string;
+  activePassNameVi: string;
+  activePassNameEn: string;
+  passStatus: "pending_activation" | "active" | "frozen" | "expired" | "none";
+  remainingCredits: number | null; // null = Unlimited
+  expiresAt: string | null;
+  totalAttended: number;
+  attendedDates: string[];
+  lastCheckInAt: string | null;
 }
 
 export interface EnrollmentRecord {

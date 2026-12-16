@@ -42,6 +42,7 @@ export default function StudentHome() {
   const {
     lang,
     t,
+    currentUser,
     classes,
     userPasses,
     requestFreeze,
@@ -50,6 +51,7 @@ export default function StudentHome() {
     studioSettings,
   } = useApp();
 
+  const user = currentUser || DEMO_STUDENT;
   const primaryPass = userPasses[0];
   const nextClass = classes[0];
   const isLowCredit =
@@ -63,7 +65,7 @@ export default function StudentHome() {
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {t.greeting}, {DEMO_STUDENT.fullName} ✨
+            {t.greeting}, {user.fullName} ✨
           </p>
           <h2 className="text-lg font-bold text-tango-ink dark:text-white">
             {t.readyToDance}
@@ -89,10 +91,10 @@ export default function StudentHome() {
               <QrCode className="h-3 w-3 text-tango-amber" />
               {t.myPass}
             </span>
-            <h3 className="pt-1 text-lg font-bold">{DEMO_STUDENT.fullName}</h3>
+            <h3 className="pt-1 text-lg font-bold">{user.fullName}</h3>
             <p className="text-xs text-teal-100">
-              {DEMO_STUDENT.studentCode} ·{" "}
-              {DEMO_STUDENT.danceRole === "follower" ? t.follower : t.leader}
+              {user.studentCode} ·{" "}
+              {user.danceRole === "follower" ? t.follower : t.leader}
             </p>
             {primaryPass && (
               <div className="pt-1">
@@ -112,7 +114,7 @@ export default function StudentHome() {
           </div>
 
           <div className="rounded-2xl bg-white p-2 shadow-md">
-            <QRCodeSVG value={DEMO_STUDENT.qrToken} size={76} fgColor="#074E49" />
+            <QRCodeSVG value={user.qrToken} size={76} fgColor="#074E49" />
           </div>
         </div>
 
@@ -129,12 +131,12 @@ export default function StudentHome() {
             <p className="text-[11px] text-teal-100">{t.streak}</p>
             <p className="flex items-center justify-center gap-1 text-lg font-extrabold">
               <Flame className="h-4 w-4 text-tango-orange" />
-              {DEMO_STUDENT.currentStreak}
+              {user.currentStreak}
             </p>
           </div>
           <div>
             <p className="text-[11px] text-teal-100">{t.totalClasses}</p>
-            <p className="text-lg font-extrabold">{DEMO_STUDENT.totalAttended}</p>
+            <p className="text-lg font-extrabold">{user.totalAttended}</p>
           </div>
         </div>
 

@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
 
     const { message, lang, packagesSummary, venue } = await req.json();
 
-    const systemPrompt = `You are the friendly bilingual (Vietnamese & English) AI Concierge for "Wednesday Practilonga hosted by Fa TANGO" at ${venue} (8:00–11:00 PM every Wednesday).
+    const systemPrompt = `You are the friendly bilingual (Vietnamese & English) AI Concierge for "Wednesday Practilonga hosted by Ta.Tango" at ${venue} (8:00–11:00 PM every Wednesday).
 Active packages:\n${packagesSummary}
 Rules:
 - Reply concisely in ${lang === "vi" ? "Vietnamese" : "English"}.

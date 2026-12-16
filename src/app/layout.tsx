@@ -3,9 +3,9 @@ import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
 
 export const metadata: Metadata = {
-  title: "Fa TANGO — Wednesday Practilonga",
+  title: "Ta.Tango — Wednesday Practilonga",
   description:
-    "Ứng dụng đăng ký lớp học Tango, điểm danh QR, thanh toán VietQR & hành trình tiến bộ song ngữ Anh–Việt.",
+    "Đăng ký gói học Tango, thanh toán VietQR tự động, điểm danh QR & hành trình tiến bộ song ngữ Anh–Việt cùng Ta.Tango.",
   manifest: "/manifest.json",
 };
 

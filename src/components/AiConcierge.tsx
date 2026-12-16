@@ -20,8 +20,7 @@ export default function AiConcierge() {
     packages,
     promotions,
     studioSettings,
-    setActiveTab,
-    setSelectedPackageIdForCheckout,
+    requestPackageCheckout,
   } = useApp();
 
   const activePkgs = packages.filter((p) => p.isActive);
@@ -34,8 +33,8 @@ export default function AiConcierge() {
       sender: "ai",
       text:
         lang === "vi"
-          ? "Xin chào! Mình là Trợ lý AI của Fa TANGO 🌹. Bạn mới đến Wednesday Practilonga lần đầu (chỉ 80k!) hay muốn mình tính giúp gói tiết kiệm nhất theo lịch đi nhảy của bạn?"
-          : "Welcome! I'm the Fa TANGO AI Concierge 🌹. Is it your first time at Wednesday Practilonga (only 80k!), or would you like me to calculate the best-value pass for your schedule?",
+          ? "Xin chào! Mình là Trợ lý AI của Ta.Tango 🌹. Bạn mới đến Wednesday Practilonga lần đầu (chỉ 80k!) hay muốn mình tính giúp gói tiết kiệm nhất theo lịch đi nhảy của bạn?"
+          : "Welcome! I'm the Ta.Tango AI Concierge 🌹. Is it your first time at Wednesday Practilonga (only 80k!), or would you like me to calculate the best-value pass for your schedule?",
     },
   ]);
 
@@ -175,7 +174,7 @@ export default function AiConcierge() {
               <Bot className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold">Fa TANGO AI Concierge</h3>
+              <h3 className="text-sm font-extrabold">Ta.Tango AI Concierge</h3>
               <p className="text-[10px] text-white/90">
                 {lang === "vi" ? "Tư vấn gói & CSKH tự động 24/7" : "24/7 Bilingual Pass Advisor"}
               </p>
@@ -209,9 +208,8 @@ export default function AiConcierge() {
               {m.recommendedPkg && (
                 <button
                   onClick={() => {
-                    setSelectedPackageIdForCheckout(m.recommendedPkg!.id);
-                    setActiveTab("packages");
                     setConciergeOpen(false);
+                    requestPackageCheckout(m.recommendedPkg!.id);
                   }}
                   className="mt-1.5 inline-flex items-center gap-1.5 rounded-xl bg-tango-rose px-3 py-1.5 text-[11px] font-bold text-white shadow-sm"
                 >

@@ -1,7 +1,7 @@
 {
-  "name": "Fa TANGO — Wednesday Practilonga",
-  "short_name": "Fa TANGO",
-  "description": "Đăng ký lớp học Tango, điểm danh QR, thanh toán VietQR & hành trình tiến bộ cùng Fa TANGO.",
+  "name": "Ta.Tango — Wednesday Practilonga",
+  "short_name": "Ta.Tango",
+  "description": "Đăng ký gói tập & lớp học Tango, điểm danh QR, thanh toán VietQR & tư vấn AI cùng Ta.Tango.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF8F5",
