@@ -163,7 +163,7 @@ export interface AttendanceRecord {
   studentCode: string;
   studentName: string;
   checkedInAt: string;
-  method: "qr" | "self" | "manual" | "counter_sale";
+  method: "qr" | "self" | "manual" | "counter_sale" | "guest";
   noteVi: string;
   noteEn: string;
 }
@@ -218,3 +218,22 @@ export type Adjustment = {
   afterValue?: string;
   target: string;
 };
+
+export interface PairTicket {
+  id: string;
+  classId: string;
+  startsAt: string;
+  status: PaymentRecord["status"];
+  side: "leader" | "follower";
+  buyer: string;
+  buyerCode: string;
+  buyerAt: string | null;
+  guest: boolean;
+  partner: string | null;
+  partnerAt: string | null;
+  requestedAt: string | null;
+  claimCode: string | null;
+  claimant: string | null;
+  linkedUser: string | null;
+  guestPhone: string | null;
+}

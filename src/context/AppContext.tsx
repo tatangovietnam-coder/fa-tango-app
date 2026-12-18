@@ -42,6 +42,7 @@ type Studio = {
   currentUser: StudentProfile | null;
   members: MemberRecord[];
   passes: UserPassRecord[];
+  pairs: import("@/lib/types").PairTicket[];
   payments: PaymentRecord[];
   attendanceLogs: AttendanceRecord[];
   classes: TangoClass[];
@@ -59,6 +60,7 @@ const initial: Studio = {
   currentUser: null,
   members: [],
   passes: [],
+  pairs: [],
   payments: [],
   attendanceLogs: [],
   classes: [],
@@ -95,8 +97,16 @@ const messages: Record<string, string[]> = {
     "The amount changed. Refresh and recheck the statement.",
   ],
   BAD_PARTNER: [
-    "Nhập mã thẻ TT của một học viên khác.",
-    "Enter another member’s TT code.",
+    "Không tìm được một tài khoản duy nhất. Hãy dùng mã TT của bạn nhảy.",
+    "No unique match. Use your partner’s TT code.",
+  ],
+  BAD_GUEST: [
+    "Kiểm tra tên khách và số điện thoại (nếu có).",
+    "Check your guest’s name and optional phone.",
+  ],
+  BAD_CLAIM: [
+    "Mã không hợp lệ, đang chờ duyệt hoặc đã sử dụng.",
+    "This code is invalid, pending or already used.",
   ],
   PAIR_CONFLICT: [
     "Kiểm tra đơn chờ, vé đôi và lịch sử điểm danh của cả hai người.",
@@ -242,6 +252,9 @@ function useStudio() {
         Object.assign(next, {
           [k]: initial[k] instanceof Array ? [] : initial[k],
         });
+    next.attendanceLogs.sort(
+      (a, b) => Date.parse(b.checkedInAt) - Date.parse(a.checkedInAt),
+    );
     for (const c of next.classes) {
       const date = new Date(c.startTime),
         time = (d: Date) =>
@@ -282,7 +295,7 @@ function useStudio() {
     window.addEventListener("focus", focus);
     const timer = window.setInterval(
       focus,
-      identity && (pending || studio.currentUser?.role === "admin")
+      identity && (pending || studio.currentUser?.role !== "student")
         ? 8000
         : 45000,
     );
@@ -446,6 +459,30 @@ function useStudio() {
         note,
         expected,
       }),
+    orderGuest: (
+      guest_name: string,
+      guest_phone: string,
+      session_id: string,
+      side: string,
+    ) => run("tt_guest_order", { guest_name, guest_phone, session_id, side }),
+    checkPair: async (
+      ticket: string,
+      session_id: string,
+      buyer_present: boolean,
+      partner_present: boolean,
+    ) =>
+      Number(
+        await run("tt_pair_checkin", {
+          ticket,
+          session_id,
+          buyer_present,
+          partner_present,
+        }),
+      ),
+    reportGuest: (ticket: string) => run("tt_guest_request", { ticket }),
+    claimGuest: (code: string) => run("tt_claim_guest", { code }),
+    linkGuest: (ticket: string, member: string, accept: boolean) =>
+      run("tt_link_guest", { ticket, member, accept }),
     orderCouple: (partner: string, session_id: string, side: string) =>
       run("tt_pair_order", { partner, session_id, side }),
     submitPayment: (plan: string, voucher: string) =>

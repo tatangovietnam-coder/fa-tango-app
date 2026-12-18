@@ -1,3 +1,4 @@
+import StudioLogo from "./StudioLogo";
 import { useState, useEffect } from "react";
 import {
   ExternalLink,
@@ -56,8 +57,13 @@ export function CampaignStrip({ slot }: { slot: Campaign["slot"] }) {
     <>
       {image && <img src={image} alt={b.title} />}
       <div>
+        <StudioLogo />
         {b.tagline && <small>{b.tagline}</small>}
-        <strong>{b.title}</strong>
+        {hero && !b.custom && /^Wednesday Practilonga$/i.test(b.title) ? (
+          <span className="sr-only">{b.title}</span>
+        ) : (
+          <strong>{b.title}</strong>
+        )}
         <span>
           {b.link ? (
             <>

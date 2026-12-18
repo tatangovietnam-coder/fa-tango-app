@@ -1,3 +1,4 @@
+import { StaffTickets, pairPrefix } from "./PairTickets";
 import { ClassCode } from "./ClassCheckin";
 import { useEffect, useState, useRef } from "react";
 import type { Html5Qrcode } from "html5-qrcode";
@@ -5,12 +6,13 @@ import { useApp } from "@/context/AppContext";
 import { day, stamp } from "@/lib/display";
 import { Camera } from "lucide-react";
 export default function TeacherScanner() {
-  const { vi, classes, checkInByQr, attendanceLogs } = useApp();
+  const { vi, classes, checkInByQr, attendanceLogs, refresh } = useApp();
   const [selected, pick] = useState(""),
     [manual, setManual] = useState(""),
     [active, toggle] = useState(false),
     [busy, setBusy] = useState(false),
     [result, show] = useState("");
+  const [ticket, open] = useState("");
   const lock = useRef(false);
   const today = classes.filter((c) => day(new Date(c.startTime)) === day());
   const id = today.find((c) => c.id === selected)?.id ?? today[0]?.id;
@@ -21,6 +23,12 @@ export default function TeacherScanner() {
     setBusy(true);
     show("");
     try {
+      if (code.trim().startsWith(pairPrefix)) {
+        await refresh();
+        open(code.trim().slice(pairPrefix.length));
+        setManual("");
+        return;
+      }
       const name = await checkInByQr(code, id, via);
       show((vi ? "✓ Đã điểm danh · " : "✓ Checked in · ") + name);
       setManual("");
@@ -134,6 +142,19 @@ export default function TeacherScanner() {
               </p>
             )}
           </div>
+          <StaffTickets
+            key={id}
+            session={id}
+            selected={ticket}
+            open={(v) => {
+              toggle(false);
+              open(v);
+            }}
+            done={(msg) => {
+              open("");
+              show(msg);
+            }}
+          />
           <section className="panel">
             <h3>
               {vi ? "Đã điểm danh" : "Checked in"} · {logs.length}

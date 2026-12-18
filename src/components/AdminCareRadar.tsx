@@ -1,3 +1,4 @@
+import GuestReport from "./GuestReport";
 import SheetSync from "./SheetSync";
 import { useApp } from "@/context/AppContext";
 import { day, stamp } from "@/lib/display";
@@ -29,6 +30,7 @@ export default function AdminCareRadar() {
   return (
     <div className="space-y-4">
       <h2 className="display">{vi ? "Chăm sóc học viên" : "Member care"}</h2>
+      <GuestReport />
       <SheetSync />
       <div className="flex flex-wrap gap-2">
         <button

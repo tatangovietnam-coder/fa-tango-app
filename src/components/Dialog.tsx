@@ -1,3 +1,4 @@
+import StudioLogo from "./StudioLogo";
 import { ReactNode, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 export default function Dialog({
@@ -31,12 +32,13 @@ export default function Dialog({
       }}
     >
       <section className="p-6 sm:p-7">
-        <div className="mb-5 flex items-center justify-between gap-2">
-          <h2 className="display text-[27px]">{title}</h2>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <StudioLogo />
           <button className="icon" aria-label="Đóng / Close" onClick={close}>
             <X size={19} />
           </button>
         </div>
+        <h2 className="display mb-4 text-[27px]">{title}</h2>
         {children}
       </section>
     </dialog>

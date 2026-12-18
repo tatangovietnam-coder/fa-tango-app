@@ -105,17 +105,21 @@ function Plan({ p }: { p: PackagePlan }) {
       </p>
       <p className="muted flex items-start gap-2">
         <Check size={16} className="mt-0.5 shrink-0" />
-        {first
+        {p.code === "COUPLE"
           ? vi
-            ? "Chỉ dành cho lần đầu"
-            : "First visit only"
-          : p.category === "single"
+            ? "Leader + Follower · Có thể mời khách chưa có tài khoản"
+            : "Leader + Follower · Guests welcome without an account"
+          : first
             ? vi
-              ? p.bestForVi || "Vé lẻ"
-              : p.bestForEn || "Single visit"
-            : (unlimited ? "≈ " : "") +
-              money(p.effectiveRateVnd) +
-              (vi ? " / buổi" : " / session")}
+              ? "Chỉ dành cho lần đầu"
+              : "First visit only"
+            : p.category === "single"
+              ? vi
+                ? p.bestForVi || "Vé lẻ"
+                : p.bestForEn || "Single visit"
+              : (unlimited ? "≈ " : "") +
+                money(p.effectiveRateVnd) +
+                (vi ? " / buổi" : " / session")}
       </p>
       <div className="mt-auto pt-5">
         {!role || role === "student" ? (
@@ -149,13 +153,24 @@ export function PairInfo({
 }: {
   order: import("@/lib/types").PaymentRecord;
 }) {
-  const { vi } = useApp();
+  const { vi, pairs } = useApp();
+  const pair = pairs.find((p) => p.id === o.id);
   return (
     <>
-      {o.partnerCode && (
+      {(pair || o.partnerCode) && (
         <p>
-          {vi ? "Mã bạn nhảy" : "Partner"} · {o.partnerCode} ·{" "}
-          {o.pairRole === "leader" ? "Follower" : "Leader"}
+          {pair?.guest
+            ? vi
+              ? "Khách mời"
+              : "Guest"
+            : vi
+              ? "Bạn nhảy"
+              : "Partner"}{" "}
+          ·{" "}
+          {pair?.partner ||
+            o.partnerCode ||
+            (vi ? "Đã chọn thành viên" : "Member selected")}{" "}
+          · {o.pairRole === "leader" ? "Follower" : "Leader"}
           <br />
           {o.pairTime && stamp(o.pairTime)}
         </p>
@@ -253,11 +268,15 @@ function Checkout({
   plan: PackagePlan;
   close: () => void;
 }) {
-  const { vi, payments, submitPayment, classes, orderCouple } = useApp();
+  const { vi, payments, submitPayment, classes, orderCouple, orderGuest } =
+    useApp();
   const [id, setId] = useState(
     payments.find((o) => o.packageId === p.id && o.status === "pending")?.id,
   );
-  const [partner, setPartner] = useState(""),
+  const [guest, setGuest] = useState(false),
+    [guestName, setGuestName] = useState(""),
+    [guestPhone, setGuestPhone] = useState(""),
+    [partner, setPartner] = useState(""),
     [session, select] = useState(""),
     [side, choose] = useState("leader"),
     [error, setError] = useState(""),
@@ -278,11 +297,11 @@ function Checkout({
           <p>{money(p.priceVnd)}</p>
         </div>
         {pair ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <p>
               {vi
-                ? "Một người thanh toán, hai người điểm danh riêng cho cùng buổi. Mỗi người cần một tài khoản."
-                : "One payment for two members at the same event. Each checks in separately."}
+                ? "Một lần thanh toán cho hai người. Khách mời không cần tài khoản."
+                : "Pay once for both of you. Your partner can join as a guest without an account."}
             </p>
             <label>
               {vi ? "Chọn tối tham gia" : "Select evening"}
@@ -318,20 +337,84 @@ function Checkout({
                 <option value="follower">Follower</option>
               </select>
             </label>
-            <label>
-              {vi ? "Mã thẻ bạn nhảy" : "Partner's member code"} ·{" "}
-              {side === "leader" ? "Follower" : "Leader"}
-              <input
-                placeholder="TT-…"
-                value={partner}
-                onChange={(e) => setPartner(e.target.value.toUpperCase())}
-              />
-            </label>
-            <p className="muted">
-              {vi
-                ? "Bạn nhảy mở Điểm danh để xem mã TT. Kiểm tra kỹ mã trước khi tạo đơn."
-                : "Find the TT code in Check in. Verify before ordering."}
-            </p>
+            <div>
+              <p className="mb-2 font-bold">
+                {vi ? "Bạn nhảy" : "Partner"} ·{" "}
+                {side === "leader" ? "Follower" : "Leader"}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {[false, true].map((isGuest) => (
+                  <button
+                    key={String(isGuest)}
+                    aria-pressed={guest === isGuest}
+                    className={
+                      guest === isGuest
+                        ? "primary !px-2 !transition-none"
+                        : "outlineBtn !px-2 !transition-none"
+                    }
+                    onClick={() => {
+                      setGuest(isGuest);
+                      setError("");
+                    }}
+                  >
+                    {isGuest
+                      ? vi
+                        ? "Khách mời"
+                        : "Guest"
+                      : vi
+                        ? "Có tài khoản"
+                        : "Member"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {guest ? (
+              <>
+                <label>
+                  {vi ? "Họ tên khách mời" : "Guest name"}
+                  <input
+                    required
+                    autoComplete="off"
+                    maxLength={120}
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {vi ? "Số điện thoại (không bắt buộc)" : "Phone (optional)"}
+                  <input
+                    type="tel"
+                    autoComplete="off"
+                    maxLength={22}
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
+                  />
+                </label>
+                <p className="muted">
+                  {vi
+                    ? "Nhận QR ở mục Điểm danh sau khi duyệt. Có thể đến khác giờ."
+                    : "After payment verification, open Check in and show your shared QR at reception. You can arrive separately."}
+                </p>
+              </>
+            ) : (
+              <>
+                <label>
+                  {vi
+                    ? "Mã TT hoặc số điện thoại của bạn nhảy"
+                    : "Partner’s TT code or phone"}
+                  <input
+                    placeholder="TT-…"
+                    value={partner}
+                    onChange={(e) => setPartner(e.target.value.toUpperCase())}
+                  />
+                </label>
+                <p className="muted">
+                  {vi
+                    ? "Bạn nhảy mở Điểm danh để xem mã TT. Kiểm tra kỹ trước khi tạo đơn."
+                    : "Find the TT code in Check in. Verify before ordering."}
+                </p>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -354,14 +437,26 @@ function Checkout({
           </p>
         )}
         <button
-          disabled={busy || (pair && (!partner.trim() || !session))}
+          disabled={
+            busy ||
+            (pair &&
+              (!session ||
+                (guest ? guestName.trim().length < 2 : !partner.trim())))
+          }
           className="primary w-full"
           onClick={async () => {
             setBusy(true);
             try {
               setId(
                 pair
-                  ? await orderCouple(partner.trim(), session, side)
+                  ? guest
+                    ? await orderGuest(
+                        guestName.trim(),
+                        guestPhone.trim(),
+                        session,
+                        side,
+                      )
+                    : await orderCouple(partner.trim(), session, side)
                   : await submitPayment(p.id, ""),
               );
             } catch (e) {

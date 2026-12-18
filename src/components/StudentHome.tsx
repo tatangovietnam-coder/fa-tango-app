@@ -1,3 +1,4 @@
+import { MyTickets, ClaimVisit } from "./PairTickets";
 import { useState } from "react";
 import { SelfCheckin } from "./ClassCheckin";
 import { QRCodeSVG } from "qrcode.react";
@@ -20,6 +21,7 @@ export default function StudentHome() {
     <div className="space-y-4">
       <h2 className="display">{vi ? "Điểm danh" : "Check in"}</h2>
       <SelfCheckin />
+      <MyTickets />
       <div className="panel flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="display">{u.fullName}</h2>
@@ -40,7 +42,11 @@ export default function StudentHome() {
       {userPasses.map((p) => (
         <div key={p.id} className="panel space-y-2">
           <h3>{vi ? p.nameVi : p.nameEn}</h3>
-          {p.pairRole && <b>{vi ? "Vai trò" : "Role"} · {p.pairRole}</b>}
+          {p.pairRole && (
+            <b>
+              {vi ? "Vai trò" : "Role"} · {p.pairRole}
+            </b>
+          )}
           <p className="accent">
             {status(p.status, vi)} ·{" "}
             {p.remainingCredits === null
@@ -126,6 +132,7 @@ export default function StudentHome() {
           </div>
         ))}
       </section>
+      <ClaimVisit />
       {receipt && <Receipt id={receipt} close={() => open("")} />}
     </div>
   );

@@ -53,7 +53,9 @@ export default function AiConcierge() {
               ? "first_time"
               : intent;
     const recommended =
-      (/couple|vé đôi|2 to tango|đi đôi|bạn nhảy|partner/.test(q)
+      (/couple|vé đôi|2 to tango|đi đôi|bạn nhảy|partner|khách mời|guest/.test(
+        q,
+      )
         ? plans.find((p) => p.code === "COUPLE")
         : null) ??
       plans.find(
@@ -107,6 +109,14 @@ export default function AiConcierge() {
       else if (recommended) {
         const p = recommended;
         pick(p.id);
+        if (p.code === "COUPLE") {
+          answer(
+            vi
+              ? "Vé đôi cho một Leader và một Follower trong tối đã chọn. Bạn có thể nhập tên khách chưa có tài khoản. Sau khi thanh toán được xác nhận, mở Điểm danh để đưa QR cho tiếp tân."
+              : "2 to Tango covers one Leader and one Follower on the chosen evening. Guests only need a name. Once payment is verified, show your shared QR to reception under Check in.",
+          );
+          return;
+        }
         answer(
           (vi ? p.bestForVi : p.bestForEn) +
             ". " +

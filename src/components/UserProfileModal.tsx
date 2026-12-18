@@ -1,5 +1,6 @@
 "use client";
 
+import StudioLogo from "./StudioLogo";
 import { supabase } from "@/lib/supabase";
 import React from "react";
 import {
@@ -44,7 +45,8 @@ export default function UserProfileModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center">
       <div className="max-h-[90dvh] overflow-auto break-words w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl dark:bg-tango-surface">
-        <div className="flex items-start justify-between">
+        <StudioLogo />
+        <div className="mt-4 flex items-start justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-tango-pass text-lg font-extrabold text-white">
               {currentUser.fullName.charAt(0).toUpperCase()}

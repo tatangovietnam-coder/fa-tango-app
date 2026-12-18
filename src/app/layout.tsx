@@ -7,6 +7,17 @@ export const metadata: Metadata = {
   description:
     "Wednesday Practilonga cùng Ta.Tango. Chọn gói tập, thanh toán VietQR và điểm danh mỗi tối thứ Tư.",
   manifest: "/manifest.json",
+  openGraph: {
+    title: "Ta.Tango — Wednesday Practilonga",
+    images: [
+      {
+        url: "https://fa-tango-app.vercel.app/logo2.jpg",
+        width: 1280,
+        height: 720,
+        alt: "Wednesday PracticaLonga · hosted by Ta.Tango",
+      },
+    ],
+  },
   icons: { icon: "/ta-tango.jpg" },
 };
 

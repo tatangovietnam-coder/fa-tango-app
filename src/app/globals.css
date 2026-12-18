@@ -669,25 +669,6 @@ button:disabled {
 }
 
 /* Ta.Tango artwork — use the supplied dancer mark and the studio panel of the poster. */
-.dancers {
-  position: relative;
-  width: 64px;
-  height: 58px;
-  display: block;
-  overflow: hidden;
-  background: white;
-  border-radius: 38%;
-  flex-shrink: 0;
-}
-.dancers img,
-.dark .dancers img {
-  position: absolute;
-  width: 168%;
-  max-width: none;
-  left: -34%;
-  top: -21%;
-  filter: none;
-}
 .brand {
   color: var(--ink);
   gap: 8px;
@@ -847,10 +828,6 @@ button:disabled {
   .hero h1 {
     font-size: 4.3vw;
   }
-  .dancers {
-    width: 55px;
-    height: 50px;
-  }
   .schedule span {
     font-size: 13px;
   }
@@ -906,10 +883,6 @@ button:disabled {
   .mast {
     height: 71px;
   }
-  .dancers {
-    width: 46px;
-    height: 40px;
-  }
   .brand {
     font-size: 25px;
     gap: 4px;
@@ -945,10 +918,6 @@ button:disabled {
   .brand {
     font-size: 20px;
   }
-  .dancers {
-    width: 37px;
-    height: 32px;
-  }
   .mast .icon {
     width: 23px;
   }
@@ -957,16 +926,6 @@ button:disabled {
   }
 }
 /* Wednesday Practilonga */
-.mast .brand .dancers {
-  width: 60px;
-  height: 52px;
-  border-radius: 14px;
-}
-.mast .brand .dancers img {
-  width: 163%;
-  top: -22%;
-  left: -31%;
-}
 .quickCheck,
 .pickPass,
 .agenda,
@@ -1055,7 +1014,7 @@ button:disabled {
   margin: 14px 0 20px;
   letter-spacing: -0.025em;
 }
-.campaign span {
+.campaign span:not(.studioLogo, .sr-only) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1087,7 +1046,7 @@ button:disabled {
   flex: 1;
   padding: 18px 30px;
 }
-.partner span {
+.partner span:not(.studioLogo) {
   float: right;
 }
 .partner img {
@@ -1128,10 +1087,6 @@ button:disabled {
   min-width: 0;
 }
 @media (max-width: 700px) {
-  .mast .brand .dancers {
-    width: 48px;
-    height: 42px;
-  }
   .quickCheck,
   .pickPass {
     font-size: 16px;
@@ -1157,7 +1112,7 @@ button:disabled {
     font-size: clamp(20px, 6vw, 34px);
     margin: 8px 0 11px;
   }
-  .campaign span {
+  .campaign span:not(.studioLogo, .sr-only) {
     font-size: 12px;
   }
   .campaign small {
@@ -1213,4 +1168,93 @@ button:disabled {
   .partner a > div {
     padding: 14px 17px;
   }
+}
+/* The same logo works on both light and dark surfaces and keeps the type legible. */
+.studioLogo {
+  display: block;
+  width: 145px;
+  max-width: 100%;
+  aspect-ratio: 2.68;
+  background: white url("/logo2.jpg") center center / 111% auto no-repeat;
+  border-radius: 9px;
+}
+.mast .brand {
+  min-width: 0;
+  flex-shrink: 1;
+}
+.mast .wrap > div {
+  flex-shrink: 0;
+}
+.mast .studioLogo {
+  width: clamp(134px, 46vw, 192px);
+}
+.campaign .studioLogo {
+  width: clamp(164px, 32vw, 330px);
+  margin: 0 0 14px;
+}
+.campaign small {
+  display: block;
+  margin-bottom: 14px;
+}
+.partner .studioLogo {
+  width: 150px;
+  float: left;
+  margin: 0 24px 0 0;
+}
+.partner small {
+  margin-bottom: 3px;
+}
+@media (max-width: 740px) {
+  .mast .studioLogo {
+    width: min(46vw, 166px);
+  }
+  .mast .truncate {
+    max-width: 20vw;
+  }
+  .campaign .studioLogo {
+    width: 185px;
+    margin-bottom: 10px;
+  }
+  .campaign small {
+    margin-bottom: 9px;
+  }
+  .partner .studioLogo {
+    width: 132px;
+    float: none;
+  }
+}
+@media (max-width: 430px) {
+  .mast .avatar {
+    display: none;
+  }
+  .mast .wrap > div {
+    gap: 3px;
+  }
+  .partner > a > div {
+    padding: 14px;
+  }
+}
+.pairSeats {
+  display: grid;
+  gap: 10px;
+}
+.pairSeats label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.pairSeats input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #00736a;
+}
+.pairSeats label:has(input:checked) {
+  border-color: #00867c;
 }

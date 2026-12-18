@@ -94,7 +94,7 @@ export function ClassCode({ id }: { id: string }) {
 }
 
 export function SelfCheckin() {
-  const { vi, classes, checkInByQr, attendanceLogs } = useApp();
+  const { vi, classes, checkInByQr, attendanceLogs, userPasses } = useApp();
   const [active, start] = useState(false),
     [pending, setPending] = useState<{ id: string; token: string } | null>(
       null,
@@ -196,13 +196,17 @@ export function SelfCheckin() {
           ) : (
             <>
               <p className="muted">
-                {vi
-                  ? "Gói theo buổi sẽ trừ " +
-                    selected.creditCost +
-                    " lượt. Gói không giới hạn ghi nhận lần tham dự."
-                  : "Session pass cost: " +
-                    selected.creditCost +
-                    ". Unlimited passes record a visit."}
+                {userPasses.some((p) => p.pairClass === selected.id)
+                  ? vi
+                    ? "Chỉ ghi nhận phần Vé đôi của bạn. Khách đi cùng cần tiếp tân xác nhận riêng."
+                    : "Only your seat is checked in. Reception confirms guests separately."
+                  : vi
+                    ? "Gói theo buổi sẽ trừ " +
+                      selected.creditCost +
+                      " lượt. Gói không giới hạn ghi nhận lần tham dự."
+                    : "Session pass cost: " +
+                      selected.creditCost +
+                      ". Unlimited passes record a visit."}
               </p>
               <button
                 className="primary w-full"

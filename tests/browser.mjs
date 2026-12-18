@@ -20,6 +20,7 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     "update packages set price_vnd=1100000,effective_rate_vnd=110000 where code='PACK10';update packages set price_vnd=1200000,effective_rate_vnd=92308 where code='UNL3M';update packages set price_vnd=1800000,effective_rate_vnd=90000 where code='PACK20';update packages set price_vnd=1990000,effective_rate_vnd=76538 where code='UNL6M'",
   );
   await db.exec(readFileSync("supabase/practilonga.sql", "utf8"));
+  await db.exec(readFileSync("supabase/guest_tickets.sql", "utf8"));
   const people = {};
   for (const role of ["student", "teacher", "admin", "desk"]) {
     const email = role + "@example.invalid";
@@ -106,6 +107,20 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
           args.partner,
           args.session_id,
           args.side,
+        ]);
+      else if (path.endsWith("/tt_guest_order"))
+        json = await one("select tt_guest_order($1,$2,$3,$4)", [
+          args.guest_name,
+          args.guest_phone,
+          args.session_id,
+          args.side,
+        ]);
+      else if (path.endsWith("/tt_pair_checkin"))
+        json = await one("select tt_pair_checkin($1,$2,$3,$4)", [
+          args.ticket,
+          args.session_id,
+          args.buyer_present,
+          args.partner_present,
         ]);
       else if (path.endsWith("/tt_save_ad")) {
         await one("select tt_save_ad($1)", [JSON.stringify(args.item)]);
@@ -322,29 +337,37 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await login("student");
   await page.locator(".dock .checkTab").click();
   // Feed the actual class SVG to the camera decoder using a local video stream.
-  await page.evaluate(async (svg) => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 640;
-    const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    await img.decode();
-    const g = c.getContext("2d");
-    navigator.mediaDevices.getUserMedia = async () => {
-      const stream = c.captureStream(12);
-      const clock = setInterval(() => {
-        if (!stream.active) {
-          clearInterval(clock);
-          return;
-        }
-        g.fillStyle = "#fff";
-        g.fillRect(0, 0, 640, 640);
-        g.drawImage(img, 65, 65, 510, 510);
-      }, 100);
-      return stream;
-    };
-  }, svg);
+  const feedCamera = (svg) =>
+    page.evaluate(async (svg) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 640;
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      await img.decode();
+      const g = c.getContext("2d");
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = c.captureStream(12);
+        const clock = setInterval(() => {
+          if (!stream.active) {
+            clearInterval(clock);
+            return;
+          }
+          g.fillStyle = "#fff";
+          g.fillRect(0, 0, 640, 640);
+          g.drawImage(img, 65, 65, 510, 510);
+        }, 100);
+        return stream;
+      };
+    }, svg);
+  await feedCamera(svg);
   await click("Quét mã lớp");
-  await click("Xác nhận điểm danh");
+  await page
+    .getByText("Xác nhận điểm danh", { exact: true })
+    .click({ timeout: 15000 })
+    .catch(async (e) => {
+      console.log(await page.locator("main").innerText({ timeout: 1000 }));
+      throw e;
+    });
   await page.getByText(/8 \/ 10 buổi còn lại/).waitFor();
   await logout();
   await login("admin");
@@ -399,6 +422,61 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await page.getByText("Đã ghi nhận ưu đãi.").waitFor();
   await click("Duyệt VietQR");
   await page.getByText("210.000 ₫", { exact: true }).waitFor();
+  await logout();
+  const guestNight = await one(
+    "insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location,class_type) values('Guest night','Guest night','beginner','Host',now(),now()+interval '1 hour','Studio','practilonga') returning id",
+  );
+  await login("desk");
+  await page.locator("[data-plan=COUPLE] button").click();
+  await page.locator("dialog select").first().selectOption(guestNight);
+  await click("Khách mời");
+  assert.equal(
+    await page.locator("dialog [aria-pressed=true]").innerText(),
+    "Khách mời",
+  );
+  await page.getByLabel("Họ tên khách mời").fill("Minh Anh");
+  if (process.env.TANGO_PREVIEW)
+    await page.screenshot({
+      path: process.env.TANGO_PREVIEW + "/guestorder.png",
+    });
+  await click("Tạo đơn & lấy mã VietQR");
+  await page
+    .locator("dialog .text-2xl")
+    .filter({ hasText: "220.000 ₫" })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await logout();
+  await login("admin");
+  const guestId = await one("select payment_id from tt_pair_guests");
+  await one("select tt_review_amount($1,true,'GUEST12345',220000)", [guestId]);
+  await logout();
+  await login("desk");
+  await page.locator(".dock .checkTab").click();
+  const pairSvg = await page
+    .locator("[data-pair-ticket] svg")
+    .evaluate((el) => new XMLSerializer().serializeToString(el));
+  await logout();
+  await login("teacher");
+  await page.locator(".dock .checkTab").click();
+  await page.getByLabel("Lớp", { exact: true }).selectOption(guestNight);
+  await feedCamera(pairSvg);
+  await click("Quét mã QR");
+  await page.locator("dialog .pairSeats").waitFor({ timeout: 15000 });
+  const seats = page.locator("dialog input[type=checkbox]");
+  await seats.nth(1).check();
+  assert.equal(await seats.first().isChecked(), false);
+  if (process.env.TANGO_PREVIEW)
+    await page.screenshot({
+      path: process.env.TANGO_PREVIEW + "/pairdesk.png",
+    });
+  await click("Xác nhận điểm danh (1)");
+  await page.locator("dialog").waitFor({ state: "hidden" });
+  await page.getByRole("button").filter({ hasText: "Minh Anh" }).click();
+  assert.equal(await seats.nth(1).isDisabled(), true);
+  await seats.first().check();
+  await click("Xác nhận điểm danh (1)");
+  await page.locator("dialog").waitFor({ state: "hidden" });
+  await page.getByText(/Đã điểm danh · 2/).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "PASS: Chrome mobile, mocked auth, real PostgreSQL functions, checkout → review → teacher → student credits → admin attendance, reception, rotating QR, self check-in and Sheets key rotation.",

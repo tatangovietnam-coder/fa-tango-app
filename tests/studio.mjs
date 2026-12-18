@@ -290,6 +290,7 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await assert.rejects(reportRows(access), /FORBIDDEN/);
   await db.exec("reset role");
   await db.exec(file("practilonga"));
+  await db.exec(file("guest_tickets"));
   const evening = await val(
     "insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location,class_type) values('Dance','Dance','beginner','Host',now(),now()+interval '1 hour','Studio','practilonga') returning id",
   );
@@ -375,6 +376,106 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
     res.passes.find((p) => p.id === freePass.id).remaining_credits,
     3,
   );
+  {
+    await db.exec("reset role");
+    const dance = () =>
+      val(
+        "insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location,class_type) values('Guest Test','Guest Test','beginner','Host',now(),now()+interval '1 hour','Studio','practilonga') returning id",
+      );
+    const night = await dance(),
+      second = await dance(),
+      third = await dance();
+    await val(
+      "update profiles set phone='0900000009' where id=$1 returning id",
+      [other],
+    );
+    await db.exec("set role authenticated");
+    await signIn(student);
+    const guestOrder = (name = "Lan", sid = night) =>
+      val("select tt_guest_order($1,'',$2,'follower')", [name, sid]);
+    await assert.rejects(guestOrder(" "), /BAD_GUEST/);
+    await assert.rejects(
+      val("select * from tt_pair_guests"),
+      /permission denied/,
+    );
+    const ticket = await guestOrder();
+    assert.equal(await guestOrder(), ticket);
+    await assert.rejects(pair(otherCode), /PAIR_CONFLICT/);
+    const arrive = (a, b, id = ticket, sid = night) =>
+      val("select tt_pair_checkin($1,$2,$3,$4)", [id, sid, a, b]);
+    const request = () => val("select tt_guest_request($1)", [ticket]);
+    await assert.rejects(arrive(true, true), /FORBIDDEN/);
+    await signIn(other);
+    assert.ok(!(await state()).pairs?.length);
+    await signIn(admin);
+    await assert.rejects(arrive(true, true), /INVALID_PAYMENT/);
+    const approveGuest = (id, ref) =>
+      val("select tt_review_amount($1,true,$2,220000)", [id, ref]);
+    await approveGuest(ticket, "GUEST001");
+    const key2 = await val("select tt_sheet_connect(true)");
+    const before = await reportRows(key2);
+    const classToken = await val("select tt_class_code($1)", [night]);
+    await signIn(student);
+    await assert.rejects(request(), /WRONG_SESSION/);
+    await val("select tt_checkin($1,$2,'self')", [classToken, night]);
+    await request();
+    const ticketState = async () =>
+      (await state()).pairs.find((p) => p.id === ticket);
+    assert.ok((await ticketState()).requestedAt);
+    assert.ok(!(await ticketState()).partnerAt);
+    await signIn(teacher);
+    await assert.rejects(arrive(true, true, ticket, second), /INVALID_PAYMENT/);
+    assert.equal(await arrive(true, true), 1);
+    await assert.rejects(arrive(false, true), /DUPLICATE_SCAN/);
+    assert.ok(!(await ticketState()).claimCode);
+    await signIn(student);
+    const claim = (await ticketState()).claimCode;
+    await signIn(other);
+    await val("select tt_claim_guest($1)", [claim]);
+    const link = () => val("select tt_link_guest($1,$2,true)", [ticket, other]);
+    await assert.rejects(link(), /FORBIDDEN/);
+    await signIn(admin);
+    await link();
+    await assert.rejects(link(), /BAD_CLAIM/);
+    const after = await reportRows(key2);
+    assert.equal(after[3].length, before[3].length + 2);
+    assert.equal(
+      after[3].filter((row) => row[3] === "Guest Test" && row.length === 9)
+        .length,
+      2,
+    );
+    assert.equal(after[5].length, before[5].length);
+    assert.equal(after[5].filter((row) => row[3] === 220000).length, 1);
+    assert.ok(!JSON.stringify(after).includes(claim));
+    await signIn(other);
+    assert.equal(
+      (await state()).attendanceLogs.filter((a) => a.class_id === night).length,
+      1,
+    );
+    await signIn(student);
+    const next = await guestOrder("Chi", second);
+    await signIn(admin);
+    await approveGuest(next, "GUEST002");
+    assert.equal(await arrive(false, true, next, second), 1);
+    assert.equal(await arrive(true, true, next, second), 1);
+    await signIn(student);
+    const byPhone = await val(
+      "select tt_pair_order('+84900000009',$1,'leader')",
+      [third],
+    );
+    await signIn(admin);
+    await approveGuest(byPhone, "MEMBER003");
+    assert.equal(await arrive(true, true, byPhone, third), 2);
+    const finalState = await state();
+    for (const p of res.passes)
+      assert.equal(
+        finalState.passes.find((x) => x.id === p.id).remaining_credits,
+        p.remaining_credits,
+      );
+    console.log(
+      "PASS: guest and member tickets, delayed arrivals, QR, verification, linking and reporting",
+    );
+  }
   const reordered = {
     id: res.packages.find((p) => p.code === "PACK20").id,
     category: "session_pack",

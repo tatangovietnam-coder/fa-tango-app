@@ -1,4 +1,5 @@
 "use client";
+import StudioLogo from "./StudioLogo";
 import {
   BookOpen,
   Calendar,
@@ -86,10 +87,12 @@ export default function MobileShell() {
     <>
       <header className="mast">
         <div className="wrap flex h-full items-center justify-between gap-2">
-          <button className="brand" onClick={() => go("home")}>
-            <span className="dancers">
-              <img src="/logo.jpg" alt="" />
-            </span>
+          <button
+            className="brand"
+            aria-label="Ta.Tango"
+            onClick={() => go("home")}
+          >
+            <StudioLogo />
             <span className="sr-only">Ta.Tango</span>
           </button>
           <nav className="hidden items-center gap-9 text-sm font-semibold md:flex">
