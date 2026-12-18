@@ -20,7 +20,7 @@ export async function POST(request: Request) {
             parts: [
               {
                 text:
-                  "Advise only about Ta.Tango Wednesday Practilonga, 20:00–23:00. Use the supplied catalog only. Fields are code,nameVi,nameEn,VND,days,credits (null unlimited),freeze days,suitable for. Duration starts at first attendance. The first_time category is one time only for new students. The last field is the category. Respond in " +
+                  "Advise only about Ta.Tango Wednesday Practilonga, 20:00–23:00. Use the supplied catalog only. Fields are code,nameVi,nameEn,VND,days,credits (null unlimited),freeze days,suitable for. Duration starts at first attendance except COUPLE which is for one Leader and one Follower on the same selected evening, price for both. Never suggest promotional codes. The first_time category is one time only for new students. The last field is the category. Respond in " +
                   (lang === "vi" ? "Vietnamese" : "English") +
                   " in at most 3 sentences. Return JSON with reply and code of one recommended pass, or empty code.",
               },

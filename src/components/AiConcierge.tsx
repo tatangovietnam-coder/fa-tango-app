@@ -12,7 +12,7 @@ export default function AiConcierge() {
     hasUsedFirstTime,
     packages,
     studioSettings,
-    promotions,
+
     requestPackageCheckout,
     setConciergeOpen,
   } = useApp();
@@ -53,6 +53,9 @@ export default function AiConcierge() {
               ? "first_time"
               : intent;
     const recommended =
+      (/couple|đi đôi|bạn nhảy|partner/.test(q)
+        ? plans.find((p) => p.code === "COUPLE")
+        : null) ??
       plans.find(
         (p) =>
           q.includes(p.code.toLowerCase()) ||
@@ -76,9 +79,9 @@ export default function AiConcierge() {
       p.bestForVi,
       p.category,
     ]);
-    const offers = promotions
-      .map((v) => v.code + " · " + (vi ? v.titleVi : v.titleEn))
-      .join("\n");
+    const offers = vi
+      ? "Vui lòng hỏi tiếp tân về ưu đãi hiện có."
+      : "Ask reception about current offers.";
     try {
       const res = await fetch("/api/concierge", {
         method: "POST",
@@ -139,7 +142,7 @@ export default function AiConcierge() {
   }
   return (
     <Dialog
-      title={vi ? "Tư vấn chọn gói với AI" : "AI pass advisor"}
+      title={vi ? "Gói nào của bạn?" : "Find your pass"}
       close={() => setConciergeOpen(false)}
     >
       <p>
@@ -149,14 +152,49 @@ export default function AiConcierge() {
       </p>
       <div className="my-4 flex flex-wrap gap-2">
         {(vi
-          ? ["Lần đầu", "3 buổi/tháng", "Hàng tuần", "Khuyến mãi"]
-          : ["First visit", "3 sessions/month", "Weekly", "Offers"]
-        ).map((label) => (
+          ? [
+              "Tôi muốn thử lần đầu",
+              "Tôi đi gần như mỗi thứ Tư",
+              "Tôi thường xuyên đi công tác",
+              "Tôi đi cùng bạn nhảy",
+              "Tôi muốn hỏi thêm",
+            ]
+          : [
+              "First visit",
+              "Most Wednesdays",
+              "I travel often",
+              "With a partner",
+              "Ask a question",
+            ]
+        ).map((label, i) => (
           <button
             className="offerline"
             key={label}
             disabled={busy}
-            onClick={() => ask(label)}
+            onClick={() => {
+              if (i === 4) {
+                document
+                  .querySelector<HTMLInputElement>("dialog input")
+                  ?.focus();
+                return;
+              }
+              const p =
+                plans.find(
+                  (p) => p.code === ["FIRST80", "UNL3M", "PACK20", "COUPLE"][i],
+                ) ?? (i === 0 ? plans.find((p) => p.code === "WALKIN") : null);
+              offline(false);
+              set("");
+              pick(p?.id ?? "");
+              answer(
+                p
+                  ? vi
+                    ? p.bestForVi
+                    : p.bestForEn
+                  : vi
+                    ? "Gói này hiện chưa mở bán."
+                    : "This pass is unavailable.",
+              );
+            }}
           >
             {label}
           </button>
@@ -167,7 +205,7 @@ export default function AiConcierge() {
         {local && reply && (
           <p className="muted mt-2">
             {vi
-              ? "Gợi ý từ mô hình phân loại và bảng giá hiện tại"
+              ? "Gợi ý theo bảng giá hiện tại"
               : "Automatic suggestion from current pricing"}
           </p>
         )}

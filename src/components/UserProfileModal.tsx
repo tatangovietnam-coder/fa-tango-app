@@ -208,6 +208,17 @@ export default function UserProfileModal() {
                 : "My passes & attendance"}
             </button>
           )}
+          {currentUser.role === "student" && (
+            <button
+              className="outlineBtn w-full"
+              onClick={() => {
+                setProfileModalOpen(false);
+                setActiveTab("journey");
+              }}
+            >
+              {lang === "vi" ? "Hành trình của tôi" : "My journey"}
+            </button>
+          )}
           {(currentUser.role === "teacher" ||
             currentUser.role === "reception") && (
             <button

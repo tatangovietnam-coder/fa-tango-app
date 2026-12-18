@@ -43,9 +43,7 @@ export default function ClassBooking() {
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-bold text-tango-ink dark:text-white">
-          {lang === "vi"
-            ? "Đăng ký Lớp & Practilonga"
-            : "Classes & Practilonga"}
+          {lang === "vi" ? "Lịch tập Practilonga" : "Classes & Practilonga"}
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {lang === "vi"

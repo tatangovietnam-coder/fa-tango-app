@@ -956,3 +956,261 @@ button:disabled {
     font-size: 11px;
   }
 }
+/* Wednesday Practilonga */
+.mast .brand .dancers {
+  width: 60px;
+  height: 52px;
+  border-radius: 14px;
+}
+.mast .brand .dancers img {
+  width: 163%;
+  top: -22%;
+  left: -31%;
+}
+.quickCheck,
+.pickPass,
+.agenda,
+.campaign > a,
+.campaign > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  border-radius: 17px;
+}
+.quickCheck,
+.pickPass {
+  padding: 15px 22px;
+  font-weight: 700;
+  margin-top: 16px;
+  font-size: 18px;
+}
+.quickCheck {
+  background: linear-gradient(115deg, #00534e, #008078);
+  color: #fff;
+  font-size: 22px;
+}
+.quickCheck small {
+  font-weight: 400;
+  display: block;
+  line-height: 1.6;
+  font-size: 14px;
+}
+.pickPass {
+  color: #005951;
+  background: #dff3ed;
+  justify-content: flex-start;
+}
+.pickPass:hover {
+  background: #c6efe6;
+}
+.agenda {
+  font-size: 16px;
+  margin: 14px 0 6px;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+}
+.campaign {
+  margin-top: 18px;
+}
+.campaign > a,
+.campaign > button {
+  overflow: hidden;
+  justify-content: center;
+  color: #fff5db;
+  background:
+    radial-gradient(ellipse at 62% -40%, #ad382a, transparent 80%),
+    linear-gradient(105deg, #5c101a, #811622 60%, #531017);
+  gap: 0;
+  border: 1px solid #c59457;
+}
+.campaign img {
+  display: block;
+  object-fit: contain;
+  max-height: 330px;
+  max-width: 46%;
+  flex-shrink: 0;
+}
+.campaign > a > div,
+.campaign > button > div {
+  padding: 22px clamp(15px, 5vw, 78px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.campaign small {
+  color: #ffe6ab;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.campaign strong {
+  display: block;
+  font:
+    700 clamp(30px, 5vw, 59px)/1.02 Georgia,
+    serif;
+  max-width: 14ch;
+  margin: 14px 0 20px;
+  letter-spacing: -0.025em;
+}
+.campaign span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #ffe5ac;
+  font-size: 15px;
+  padding-bottom: 4px;
+  color: #ffe5ac;
+  font-weight: 600;
+}
+.campaign.partner {
+  margin: 0;
+}
+.partner > a {
+  background: linear-gradient(110deg, #113a39, #055c57);
+  border: 0;
+}
+.partner strong {
+  display: inline-block;
+  font-size: clamp(24px, 3vw, 35px);
+  font-style: italic;
+  max-width: none;
+  margin: 0;
+}
+.partner small {
+  display: block;
+  margin-bottom: 5px;
+}
+.partner > a > div {
+  flex: 1;
+  padding: 18px 30px;
+}
+.partner span {
+  float: right;
+}
+.partner img {
+  max-height: 154px;
+}
+#offers {
+  display: block;
+  margin: 21px 0 30px;
+}
+#offers:empty {
+  margin: 24px 0;
+}
+#plans {
+  margin-top: 24px;
+}
+.plans.highlights {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.plan:not(.popular) .ribbon {
+  background: #006c64;
+  color: white;
+}
+.dock .checkTab,
+.dock .checkTab[aria-current="page"],
+.dark .dock .checkTab[aria-current="page"] {
+  color: white;
+  background: #006c64;
+  border-radius: 16px;
+  padding: 6px 3px;
+  margin: -5px 4px;
+}
+.dock {
+  align-items: center;
+}
+.sheet select,
+.panel select {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .mast .brand .dancers {
+    width: 48px;
+    height: 42px;
+  }
+  .quickCheck,
+  .pickPass {
+    font-size: 16px;
+    padding: 13px 15px;
+    margin-top: 12px;
+  }
+  .quickCheck small,
+  .agenda {
+    font-size: 13px;
+  }
+  .campaign {
+    margin-top: 13px;
+  }
+  .campaign img {
+    width: 40%;
+    max-height: 240px;
+  }
+  .campaign > a > div,
+  .campaign > button > div {
+    padding: 14px;
+  }
+  .campaign strong {
+    font-size: clamp(20px, 6vw, 34px);
+    margin: 8px 0 11px;
+  }
+  .campaign span {
+    font-size: 12px;
+  }
+  .campaign small {
+    font-size: 10px;
+    letter-spacing: 0.9px;
+    line-height: 1.4;
+    display: block;
+  }
+  .partner strong {
+    font-size: 21px;
+    margin: 0;
+  }
+  .partner small {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .partner img {
+    max-height: 130px;
+  }
+  .plans.highlights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plans .plan {
+    padding: 20px 16px 15px;
+    gap: 6px;
+  }
+  .plans .plan .price {
+    font-size: 26px;
+  }
+  .plans .plan > div.mt-auto {
+    padding-top: 6px;
+  }
+  .plans .plan .muted {
+    font-size: 13px;
+  }
+  .plans .plan .seal {
+    width: 32px;
+    height: 32px;
+  }
+  .plans .plan .seal svg {
+    width: 18px;
+  }
+  #plans .planHead {
+    margin-bottom: 24px;
+    gap: 10px;
+  }
+  .plan .ribbon {
+    right: 12px;
+  }
+  .filters button {
+    padding: 8px 10px;
+  }
+  .partner a > div {
+    padding: 14px 17px;
+  }
+}

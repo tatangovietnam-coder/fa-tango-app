@@ -3,9 +3,7 @@ import {
   ArrowRight,
   Check,
   Copy,
-  CalendarDays,
-  MapPin,
-  Gift,
+  ScanLine,
   UsersRound,
   Sparkles,
   Ticket,
@@ -13,23 +11,12 @@ import {
   Infinity as Unlimited,
   Star,
   Clock3,
-  Tag,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import type { PackagePlan, PromotionOffer } from "@/lib/types";
-import { eligible, money, status } from "@/lib/display";
+import type { PackagePlan } from "@/lib/types";
+import { money, status, stamp } from "@/lib/display";
 import Dialog from "./Dialog";
-const order = [
-  "FIRST80",
-  "PACK10",
-  "UNL3M",
-  "WALKIN",
-  "PACK15",
-  "PACK20",
-  "UNL6M",
-];
-const rank = (code: string) =>
-  order.includes(code) ? order.indexOf(code) : order.length;
+import { CampaignStrip } from "./Campaigns";
 const name = (p: PackagePlan, vi: boolean) => (vi ? p.nameVi : p.nameEn);
 function CopyCode({ code }: { code: string }) {
   const [copied, set] = useState(false);
@@ -51,46 +38,6 @@ function CopyCode({ code }: { code: string }) {
     </button>
   );
 }
-function Offer({ promo: v }: { promo: PromotionOffer }) {
-  const { vi } = useApp(),
-    gift = v.code === "TANGOBDAY",
-    friend = v.code === "BRINGFRIEND",
-    Icon = gift ? Gift : friend ? UsersRound : Tag;
-  return (
-    <div className="ticket">
-      <div className="seal">
-        <Icon size={24} strokeWidth={1.7} />
-      </div>
-      <div className="flex-1">
-        <strong>
-          {gift
-            ? vi
-              ? "Quà sinh nhật"
-              : "Birthday gift"
-            : friend
-              ? vi
-                ? "Đi cùng bạn mới"
-                : "Bring a friend"
-              : vi
-                ? v.titleVi
-                : v.titleEn}
-        </strong>
-        <p>
-          {gift
-            ? vi
-              ? "Tặng 1 buổi trong tháng sinh nhật"
-              : "1 extra session in your birthday month"
-            : friend
-              ? vi
-                ? "Giảm 50.000 ₫ cho gói từ 10 buổi"
-                : "Save 50,000 ₫ on 10+ sessions"
-              : (vi ? "Đến " : "Until ") + v.validUntil}
-        </p>
-      </div>
-      <CopyCode code={v.code} />
-    </div>
-  );
-}
 function Plan({ p }: { p: PackagePlan }) {
   const {
     vi,
@@ -109,22 +56,34 @@ function Plan({ p }: { p: PackagePlan }) {
         plan.isActive && plan.code === "WALKIN" && plan.category === "single",
     )?.priceVnd ?? 0;
   const Icon =
-    first || p.category === "single" ? Ticket : unlimited ? Unlimited : Layers;
+    p.code === "COUPLE"
+      ? UsersRound
+      : first || p.category === "single"
+        ? Ticket
+        : unlimited
+          ? Unlimited
+          : Layers;
   const pending = payments.find(
     (o) => o.packageId === p.id && o.status === "pending",
   );
   return (
-    <article className={"plan " + (p.isPopular ? "popular" : "")}>
+    <article
+      data-plan={p.code}
+      className={"plan " + (p.isPopular ? "popular" : "")}
+    >
       <div className="flex items-center gap-3">
         <span className="seal">
           <Icon size={22} />
         </span>
         <h3>{name(p, vi)}</h3>
       </div>
-      {p.isPopular && (
+      {(p.isPopular || p.badgeVi || p.badgeEn) && (
         <span className="ribbon">
           <Star size={13} fill="currentColor" />
-          {vi ? "Phổ biến nhất" : "Most popular"}
+          {(vi ? p.badgeVi : p.badgeEn) ||
+            p.badgeVi ||
+            p.badgeEn ||
+            (vi ? "Phổ biến nhất" : "Most popular")}
         </span>
       )}
       <div className="price">
@@ -133,11 +92,15 @@ function Plan({ p }: { p: PackagePlan }) {
       </div>
       <p className="muted flex items-center gap-2">
         <Clock3 size={16} />
-        {unlimited
+        {p.code === "COUPLE"
           ? vi
-            ? "Mỗi thứ Tư"
-            : "Every Wednesday"
-          : p.credits + (vi ? " buổi" : " visits")}{" "}
+            ? "Vé đôi cùng một tối"
+            : "Two people, same evening"
+          : unlimited
+            ? vi
+              ? "Mỗi thứ Tư"
+              : "Every Wednesday"
+            : p.credits + (vi ? " buổi" : " visits")}{" "}
         · {p.durationDays} {vi ? "ngày" : "days"}
       </p>
       <p className="muted flex items-start gap-2">
@@ -181,6 +144,30 @@ function Plan({ p }: { p: PackagePlan }) {
     </article>
   );
 }
+export function PairInfo({
+  order: o,
+}: {
+  order: import("@/lib/types").PaymentRecord;
+}) {
+  const { vi } = useApp();
+  return (
+    <>
+      {o.partnerCode && (
+        <p>
+          {vi ? "Mã bạn nhảy" : "Partner"} · {o.partnerCode} ·{" "}
+          {o.pairRole === "leader" ? "Follower" : "Leader"}
+          <br />
+          {o.pairTime && stamp(o.pairTime)}
+        </p>
+      )}
+      {!!o.discount && (
+        <p className="muted">
+          {vi ? "Đã giảm" : "Discount"} · {money(o.discount)}
+        </p>
+      )}
+    </>
+  );
+}
 export function Receipt({ id, close }: { id: string; close: () => void }) {
   const { vi, payments, refresh, setActiveTab } = useApp();
   const o = payments.find((o) => o.id === id);
@@ -196,6 +183,7 @@ export function Receipt({ id, close }: { id: string; close: () => void }) {
           <h3 className="font-bold">
             {vi ? o.packageNameVi : o.packageNameEn}
           </h3>
+          <PairInfo order={o} />
           <p className="accent text-2xl font-bold">{money(o.amountVnd)}</p>
           <p className="offerline" role="status">
             {status(o.status, vi)}
@@ -235,8 +223,8 @@ export function Receipt({ id, close }: { id: string; close: () => void }) {
               <CopyCode code={o.transferCode} />
               <p className="muted">
                 {vi
-                  ? "Gói sẽ xuất hiện trong Thẻ QR sau khi đối soát. Nếu đã chuyển, vui lòng không chuyển lại."
-                  : "Your pass appears in My QR after verification. Do not pay twice."}
+                  ? "Gói sẽ xuất hiện trong Điểm danh sau khi đối soát. Nếu đã chuyển, vui lòng không chuyển lại."
+                  : "Your pass appears in Check in after verification. Do not pay twice."}
               </p>
               <button className="outlineBtn w-full" onClick={refresh}>
                 {vi ? "Kiểm tra trạng thái" : "Refresh status"}
@@ -265,25 +253,23 @@ function Checkout({
   plan: PackagePlan;
   close: () => void;
 }) {
-  const { vi, payments, submitPayment, promotions, currentUser } = useApp();
+  const { vi, payments, submitPayment, classes, orderCouple } = useApp();
   const [id, setId] = useState(
     payments.find((o) => o.packageId === p.id && o.status === "pending")?.id,
   );
-  const [code, setCode] = useState(""),
+  const [partner, setPartner] = useState(""),
+    [session, select] = useState(""),
+    [side, choose] = useState("leader"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   if (id) return <Receipt id={id} close={close} />;
-  const promo = promotions.find(
-    (v) =>
-      v.code === code.trim().toUpperCase() &&
-      eligible(p, v, currentUser?.birthday),
+  const pair = p.code === "COUPLE";
+  const evenings = classes.filter(
+    (c) =>
+      c.classType === "practilonga" &&
+      c.creditCost === 1 &&
+      new Date(c.endTime).getTime() > Date.now(),
   );
-  const discount =
-    promo?.discountType === "fixed_vnd"
-      ? promo.discountValue
-      : promo?.discountType === "percent"
-        ? Math.round((p.priceVnd * promo.discountValue) / 100)
-        : 0;
   return (
     <Dialog title={vi ? "Đăng ký gói" : "Get pass"} close={close}>
       <div className="space-y-4">
@@ -291,47 +277,76 @@ function Checkout({
           <p>{name(p, vi)}</p>
           <p>{money(p.priceVnd)}</p>
         </div>
-        <p>
-          {vi ? p.validityVi : p.validityEn} ·{" "}
-          {vi
-            ? "Tính từ buổi điểm danh đầu tiên."
-            : "Starts at first check-in."}
-        </p>
-        <p className="muted">{vi ? p.bestForVi : p.bestForEn}</p>
-        <label>
-          {vi ? "Mã khuyến mãi (nếu có)" : "Promo code (optional)"}
-          <input
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              setError("");
-            }}
-          />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {promotions
-            .filter((v) => eligible(p, v, currentUser?.birthday))
-            .map((v) => (
-              <button
-                key={v.id}
-                className="coupon"
-                onClick={() => setCode(v.code)}
+        {pair ? (
+          <div className="space-y-3">
+            <p>
+              {vi
+                ? "Một người thanh toán, hai người điểm danh riêng cho cùng buổi. Mỗi người cần một tài khoản."
+                : "One payment for two members at the same event. Each checks in separately."}
+            </p>
+            <label>
+              {vi ? "Chọn tối tham gia" : "Select evening"}
+              <select
+                className="field"
+                value={session}
+                onChange={(e) => select(e.target.value)}
               >
-                {v.code}
-              </button>
-            ))}
-        </div>
-        {code.trim() && !promo && (
-          <p className="accent">
-            {vi
-              ? "Mã không áp dụng được cho gói hoặc ngày sinh này."
-              : "This code is unavailable for this pass or birthday."}
-          </p>
+                <option value="">
+                  {evenings.length
+                    ? vi
+                      ? "Chọn lịch"
+                      : "Choose a date"
+                    : vi
+                      ? "Chưa có lịch"
+                      : "No dates available"}
+                </option>
+                {evenings.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {stamp(c.startTime)} · {vi ? c.titleVi : c.titleEn}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {vi ? "Vai trò của bạn" : "Your role"}
+              <select
+                className="field"
+                value={side}
+                onChange={(e) => choose(e.target.value)}
+              >
+                <option value="leader">Leader</option>
+                <option value="follower">Follower</option>
+              </select>
+            </label>
+            <label>
+              {vi ? "Mã thẻ bạn nhảy" : "Partner's member code"} ·{" "}
+              {side === "leader" ? "Follower" : "Leader"}
+              <input
+                placeholder="TT-…"
+                value={partner}
+                onChange={(e) => setPartner(e.target.value.toUpperCase())}
+              />
+            </label>
+            <p className="muted">
+              {vi
+                ? "Bạn nhảy mở Điểm danh để xem mã TT. Kiểm tra kỹ mã trước khi tạo đơn."
+                : "Find the TT code in Check in. Verify before ordering."}
+            </p>
+          </div>
+        ) : (
+          <>
+            <p>
+              {vi ? p.validityVi : p.validityEn} ·{" "}
+              {vi
+                ? "Tính từ buổi điểm danh đầu tiên."
+                : "Starts at first check-in."}
+            </p>
+            <p className="muted">{vi ? p.bestForVi : p.bestForEn}</p>
+          </>
         )}
-        {promo && <p>{vi ? promo.titleVi : promo.titleEn}</p>}
         <div className="flex justify-between text-base font-bold">
           {vi ? "Tổng thanh toán" : "Total"}
-          <span>{money(p.priceVnd - discount)}</span>
+          <span>{money(p.priceVnd)}</span>
         </div>
         {error && (
           <p role="alert" className="accent">
@@ -339,12 +354,16 @@ function Checkout({
           </p>
         )}
         <button
-          disabled={busy || (!!code.trim() && !promo)}
+          disabled={busy || (pair && (!partner.trim() || !session))}
           className="primary w-full"
           onClick={async () => {
             setBusy(true);
             try {
-              setId(await submitPayment(p.id, code.trim()));
+              setId(
+                pair
+                  ? await orderCouple(partner.trim(), session, side)
+                  : await submitPayment(p.id, ""),
+              );
             } catch (e) {
               setError((e as Error).message);
             } finally {
@@ -367,7 +386,8 @@ export default function PackagesPayment() {
     vi,
     studioSettings,
     packages,
-    promotions,
+    role,
+    setActiveTab,
     setConciergeOpen,
     selectedPackageIdForCheckout: selected,
     setSelectedPackageIdForCheckout: pick,
@@ -385,46 +405,40 @@ export default function PackagesPayment() {
               ? 2
               : 1),
     )
-    .sort((a, b) => rank(a.code) - rank(b.code));
+    .sort((a, b) => a.sortOrder - b.sortOrder);
   const plan = active.find((p) => p.id === selected);
   return (
     <>
-      <section className="hero">
-        <div className="heroCopy">
-          <div className="eyebrow">Wednesday Practilonga</div>
-          <h1>
-            {vi ? "Đêm Tango " : "Tango on "}
-            <em>{vi ? "thứ Tư" : "Wednesdays"}</em>
-          </h1>
-          <div className="schedule">
-            <span>
-              <CalendarDays size={17} />
-              {vi ? "Thứ Tư hằng tuần" : "Every Wednesday"} · 20:00 – 23:00
-            </span>
-            <span>
-              <MapPin size={18} />
-              {studioSettings.venueName}
-            </span>
-          </div>
-          <button onClick={() => setConciergeOpen(true)}>
-            <Sparkles size={19} />
-            {vi ? "Tư vấn chọn gói với AI" : "Find a pass with AI"}
-            <ArrowRight size={17} />
-          </button>
-        </div>
-        <div
-          className="danceFloor"
-          role="img"
-          aria-label={
-            vi ? "Các cặp nhảy tại phòng tập Ta.Tango" : "Dancers at Ta.Tango"
-          }
-        />
-      </section>
-      <section id="offers" aria-label={vi ? "Khuyến mãi" : "Promotions"}>
-        {promotions.map((v) => (
-          <Offer promo={v} key={v.id} />
-        ))}
-      </section>
+      {role && (
+        <button
+          className="quickCheck"
+          onClick={() => setActiveTab(role === "student" ? "mypass" : "scan")}
+        >
+          <span>
+            {vi ? "Điểm danh" : "Check in"}
+            <small>
+              {role === "student"
+                ? vi
+                  ? "Quét mã lớp hoặc mở thẻ của bạn"
+                  : "Scan the class QR or show your pass"
+                : vi
+                  ? "Hiện QR lớp · Quét thẻ · Nhập mã"
+                  : "Display class QR · Scan or enter a code"}
+            </small>
+          </span>
+          <ScanLine size={32} />
+        </button>
+      )}
+      <CampaignStrip slot="hero" />
+      <div className="agenda">
+        <b>Wednesday Practilonga</b>
+        <span>20:00 – 23:00 · {studioSettings.venueName}</span>
+      </div>
+      <button className="pickPass" onClick={() => setConciergeOpen(true)}>
+        <Sparkles size={19} />
+        {vi ? "Gói nào của bạn?" : "Find your pass"}
+        <ArrowRight className="ml-auto" size={19} />
+      </button>
       <section id="plans">
         <div className="planHead">
           <h2 className="display">{vi ? "Gói tập Tango" : "Tango passes"}</h2>
@@ -443,8 +457,16 @@ export default function PackagesPayment() {
             ))}
           </div>
         </div>
+        <div className="plans highlights">
+          {plans.slice(0, 2).map((p) => (
+            <Plan key={p.id} p={p} />
+          ))}
+        </div>
+        <div id="offers">
+          <CampaignStrip slot="partner" />
+        </div>
         <div className="plans">
-          {plans.map((p) => (
+          {plans.slice(2).map((p) => (
             <Plan key={p.id} p={p} />
           ))}
         </div>

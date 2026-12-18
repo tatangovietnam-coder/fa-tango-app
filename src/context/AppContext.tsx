@@ -10,17 +10,19 @@ import {
 } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase as db } from "@/lib/supabase";
-import { SEED_PACKAGES, SEED_PROMOTIONS } from "@/lib/seedData";
+import { SEED_PACKAGES } from "@/lib/seedData";
 import { getTranslation } from "@/lib/i18n";
-import { camel, day, zone } from "@/lib/display";
+import { camel, zone } from "@/lib/display";
 import type {
   Language,
+  Campaign,
+  Adjustment,
+  ChangeKind,
   MemberRecord,
   StudentProfile,
   StudioSettings,
   PackagePlan,
   PaymentRecord,
-  PromotionOffer,
   UserPassRecord,
   AttendanceRecord,
   TangoClass,
@@ -31,6 +33,8 @@ import type {
 } from "@/lib/types";
 
 type Studio = {
+  banners: Campaign[];
+  adjustments: Adjustment[];
   staff: Pick<
     StudentProfile,
     "id" | "fullName" | "studentCode" | "email" | "role"
@@ -46,11 +50,12 @@ type Studio = {
   classRecaps: ClassRecap[];
   studentFeedbacks: StudentFeedback[];
   packages: PackagePlan[];
-  promotions: PromotionOffer[];
   studioSettings: StudioSettings;
 };
 const initial: Studio = {
   staff: [],
+  banners: [],
+  adjustments: [],
   currentUser: null,
   members: [],
   passes: [],
@@ -62,7 +67,6 @@ const initial: Studio = {
   classRecaps: [],
   studentFeedbacks: [],
   packages: SEED_PACKAGES,
-  promotions: SEED_PROMOTIONS,
   studioSettings: {
     studioName: "Ta.Tango",
     venueName: "CECI Dance Studio",
@@ -86,12 +90,28 @@ const messages: Record<string, string[]> = {
     "Mã đã hết hạn hoặc không hợp lệ. Hãy quét lại mã tại lớp.",
     "Invalid or expired code. Scan again.",
   ],
+  STALE_TOTAL: [
+    "Số tiền đã thay đổi. Hãy tải lại và đối chiếu lại sao kê.",
+    "The amount changed. Refresh and recheck the statement.",
+  ],
+  BAD_PARTNER: [
+    "Nhập mã thẻ TT của một học viên khác.",
+    "Enter another member’s TT code.",
+  ],
+  PAIR_CONFLICT: [
+    "Kiểm tra đơn chờ, vé đôi và lịch sử điểm danh của cả hai người.",
+    "Check both attendees’ pending orders, tickets and visits.",
+  ],
+  INVALID_CHANGE: [
+    "Dữ liệu đã đổi hoặc điều chỉnh không hợp lệ. Hãy tải lại và kiểm tra.",
+    "Refresh and check the adjustment.",
+  ],
   FIRST_ONLY: [
     "Vé lần đầu chỉ dành cho học viên mới.",
     "This pass is for new members only.",
   ],
   OPEN_ORDER: [
-    "Bạn còn đơn chờ thanh toán. Hãy mở đơn trong Thẻ QR hoặc liên hệ phòng tập.",
+    "Bạn còn đơn chờ thanh toán. Hãy mở đơn trong Điểm danh hoặc liên hệ phòng tập.",
     "Please check your existing order in My QR.",
   ],
   BAD_PROMO: [
@@ -183,20 +203,20 @@ function useStudio() {
     if (!db) return;
     const ticket = ++generation.current;
     if (!identity) {
-      const [p, v, s] = await Promise.all([
+      const [p, s, ads] = await Promise.all([
         db
           .from("packages")
           .select("*")
           .eq("is_active", true)
           .order("sort_order"),
-        db.from("promotions").select("*").eq("is_active", true),
         db.from("studio_settings").select("*").eq("id", 1).maybeSingle(),
+        db.rpc("tt_ads"),
       ]);
       if (ticket !== generation.current || account.current) return;
       setStudio({
         ...initial,
+        banners: ads.data ?? [],
         packages: camel(p.data ?? initial.packages) as PackagePlan[],
-        promotions: camel(v.data ?? initial.promotions) as PromotionOffer[],
         studioSettings: camel(
           s.data ?? initial.studioSettings,
         ) as StudioSettings,
@@ -389,9 +409,6 @@ function useStudio() {
     darkMode,
     toggleDarkMode: () => setDark(!darkMode),
     toggleLang: () => setLang(vi ? "en" : "vi"),
-    promotions: studio.promotions.filter(
-      (v) => v.isActive && v.validUntil >= day(),
-    ),
     identity,
     issue,
     setIssue,
@@ -411,10 +428,34 @@ function useStudio() {
     requestPackageCheckout,
     userPasses,
     hasUsedFirstTime: userPasses.length > 0 || studio.attendanceLogs.length > 0,
+    saveCampaign: (item: Partial<Campaign> & { picture?: string | null }) =>
+      run("tt_save_ad", { item }),
+    manualOffer: (
+      request_id: string,
+      action_name: ChangeKind,
+      target_id: string,
+      quantity: number,
+      note: string,
+      expected: string,
+    ) =>
+      run("tt_adjust", {
+        request_id,
+        action_name,
+        target_id,
+        quantity,
+        note,
+        expected,
+      }),
+    orderCouple: (partner: string, session_id: string, side: string) =>
+      run("tt_pair_order", { partner, session_id, side }),
     submitPayment: (plan: string, voucher: string) =>
       run("tt_order", { plan, voucher }),
-    review: (order_id: string, accept: boolean, reference: string) =>
-      run("tt_review", { order_id, accept, reference }),
+    review: (
+      order_id: string,
+      accept: boolean,
+      reference: string,
+      expected: number,
+    ) => run("tt_review_amount", { order_id, accept, reference, expected }),
     sheetConnect: (enabled: boolean) => run("tt_sheet_connect", { enabled }),
     setStaffRole: (member_id: string, expected: string, desired: string) =>
       run("tt_staff", { member_id, expected, desired }),
@@ -427,7 +468,6 @@ function useStudio() {
     requestFreeze: (id: string) => update("freeze", { id }),
     savePackage: (p: Partial<PackagePlan>) => update("package", p),
     togglePackageActive: (id: string) => update("toggle", { id }),
-    addPromotion: (p: Omit<PromotionOffer, "id">) => update("promo", p),
     updateStudioSettings: (s: StudioSettings) => update("settings", s),
     addTeacherEvaluation: (
       s: Omit<SkillEvaluation, "id" | "date"> & { userId: string },

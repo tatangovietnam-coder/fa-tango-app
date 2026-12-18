@@ -2,14 +2,12 @@
 import {
   BookOpen,
   Calendar,
-  ClipboardCheck,
   HeartHandshake,
   Moon,
   QrCode,
   ScanLine,
   Sparkles,
   Sun,
-  TrendingUp,
   Users,
   Wallet,
   House,
@@ -72,12 +70,10 @@ export default function MobileShell() {
           ? [
               { id: "scan", label: t.nav.scan, icon: ScanLine },
               { id: "recap", label: t.nav.recap, icon: BookOpen },
-              { id: "evaluate", label: t.nav.evaluate, icon: ClipboardCheck },
             ]
           : [
               { id: "mypass", label: t.nav.mypass, icon: QrCode },
               { id: "classes", label: t.nav.classes, icon: Calendar },
-              { id: "journey", label: t.nav.journey, icon: TrendingUp },
             ]),
   ];
   function jump(id: string) {
@@ -92,23 +88,23 @@ export default function MobileShell() {
         <div className="wrap flex h-full items-center justify-between gap-2">
           <button className="brand" onClick={() => go("home")}>
             <span className="dancers">
-              <img src="/ta-tango.jpg" alt="" />
+              <img src="/logo.jpg" alt="" />
             </span>
-            Ta.Tango
+            <span className="sr-only">Ta.Tango</span>
           </button>
           <nav className="hidden items-center gap-9 text-sm font-semibold md:flex">
             <button onClick={() => jump("plans")}>
               {vi ? "Gói tập" : "Passes"}
             </button>
             <button onClick={() => jump("offers")}>
-              {vi ? "Khuyến mãi" : "Promotions"}
+              {vi ? "Đối tác" : "Partners"}
             </button>
             <button
               className="flex items-center gap-1.5"
               onClick={() => setConciergeOpen(true)}
             >
               <Sparkles size={16} className="accent" />
-              {vi ? "Tư vấn AI" : "AI advisor"}
+              {vi ? "Gói nào của bạn?" : "Find your pass"}
             </button>
           </nav>
           <div className="flex items-center gap-1 sm:gap-3">
@@ -208,7 +204,10 @@ export default function MobileShell() {
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              className={tab === id ? "accent" : ""}
+              className={
+                (tab === id ? "accent " : "") +
+                (id === "mypass" || id === "scan" ? "checkTab" : "")
+              }
               aria-current={tab === id ? "page" : undefined}
               onClick={() => go(id)}
             >

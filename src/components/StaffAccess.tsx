@@ -39,8 +39,8 @@ export default function StaffAccess() {
           </p>
           <p className="text-sm">
             {vi
-              ? "Tiếp tân điểm danh các lớp hôm nay. Giáo viên có thêm quyền nhận xét và ôn bài cho lớp phụ trách. Cả hai không duyệt giao dịch."
-              : "Reception checks in today’s classes. Teachers also manage evaluations and recaps. Neither role approves payments."}
+              ? "Tiếp tân điểm danh các lớp hôm nay. Host có thể điểm danh và đăng nội dung ôn tập cho buổi phụ trách. Cả hai không duyệt giao dịch."
+              : "Reception checks in today’s classes. Hosts can share recaps. Neither role approves payments."}
           </p>
           <input
             className="field"

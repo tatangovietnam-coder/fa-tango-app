@@ -104,7 +104,7 @@ export default function StudentJourney() {
       {subTab === "skills" && !latestEval && (
         <p>
           {lang === "vi"
-            ? "Chưa có nhận xét từ giáo viên."
+            ? "Chưa có nhận xét từ Host."
             : "No teacher evaluations yet."}
         </p>
       )}
@@ -149,9 +149,7 @@ export default function StudentJourney() {
 
           <div className="space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {lang === "vi"
-                ? "Lời khuyên từ Giáo viên"
-                : "Personal Coach Notes"}
+              {lang === "vi" ? "Lời khuyên từ Host" : "Personal Coach Notes"}
             </h4>
             {evaluations.map((ev) => (
               <div
@@ -291,8 +289,8 @@ export default function StudentJourney() {
               onChange={(e) => setComment(e.target.value)}
               placeholder={
                 lang === "vi"
-                  ? "Góp ý riêng cho giáo viên hoặc bài nhạc bạn yêu thích..."
-                  : "Private note for teachers or favorite tanda..."
+                  ? "Góp ý riêng cho Host hoặc bài nhạc bạn yêu thích..."
+                  : "Private note for hosts or favorite tanda..."
               }
               className="w-full rounded-xl border border-slate-200 bg-tango-ivory px-3 py-2 text-xs dark:border-slate-700 dark:bg-tango-obsidian"
             />

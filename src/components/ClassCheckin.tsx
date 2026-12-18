@@ -66,7 +66,7 @@ export function ClassCode({ id }: { id: string }) {
       {open && (
         <div className="text-center space-y-2">
           <p className="font-semibold">
-            {vi ? "Thẻ QR → Quét mã lớp" : "My QR → Scan class code"}
+            {vi ? "Điểm danh → Quét mã lớp" : "Check in → Scan class code"}
           </p>
           {error ? (
             <p role="alert" className="offerline">

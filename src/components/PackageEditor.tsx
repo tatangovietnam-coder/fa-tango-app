@@ -128,6 +128,9 @@ export function PackageEditor() {
                     : draft.category === "unlimited"
                       ? null
                       : 1,
+                sortOrder: Number(f.get("sortOrder")),
+                badgeVi: String(f.get("badgeVi")).trim(),
+                badgeEn: String(f.get("badgeEn")).trim(),
                 isPopular: f.has("popular"),
                 isActive: f.has("active"),
               };
@@ -172,6 +175,7 @@ export function PackageEditor() {
               {vi ? "Loại gói" : "Type"}
               <select
                 className="field"
+                disabled={draft.code === "COUPLE"}
                 value={draft.category}
                 onChange={(e) =>
                   change({ category: e.target.value as PassCategory })
@@ -223,6 +227,7 @@ export function PackageEditor() {
                 <input
                   type="number"
                   name="durationDays"
+                  readOnly={draft.code === "COUPLE"}
                   min={1}
                   max={3650}
                   required
@@ -234,6 +239,7 @@ export function PackageEditor() {
                 <input
                   type="number"
                   name="freezeDaysAllowed"
+                  readOnly={draft.code === "COUPLE"}
                   min={0}
                   max={3650}
                   required
@@ -255,6 +261,33 @@ export function PackageEditor() {
                 name="bestForEn"
                 maxLength={360}
                 defaultValue={draft.bestForEn}
+              />
+            </label>
+            <label>
+              {vi ? "Vị trí hiển thị" : "Display position"}
+              <input
+                type="number"
+                name="sortOrder"
+                required
+                min={1}
+                max={packages.length + (draft.id ? 0 : 1)}
+                defaultValue={draft.sortOrder ?? packages.length + 1}
+              />
+            </label>
+            <label>
+              {vi ? "Nhãn nổi bật" : "Badge (VI)"}
+              <input
+                name="badgeVi"
+                maxLength={36}
+                defaultValue={draft.badgeVi ?? ""}
+              />
+            </label>
+            <label>
+              {vi ? "Nhãn tiếng Anh" : "Badge (EN)"}
+              <input
+                name="badgeEn"
+                maxLength={36}
+                defaultValue={draft.badgeEn ?? ""}
               />
             </label>
             <div className="flex gap-6">

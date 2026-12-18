@@ -288,6 +288,108 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   await db.exec("set role authenticated");
   await val("select tt_sheet_connect(false)");
   await assert.rejects(reportRows(access), /FORBIDDEN/);
+  await db.exec("reset role");
+  await db.exec(file("practilonga"));
+  const evening = await val(
+    "insert into classes(title_vi,title_en,level,teacher_name,start_time,end_time,location,class_type) values('Dance','Dance','beginner','Host',now(),now()+interval '1 hour','Studio','practilonga') returning id",
+  );
+  await db.exec("set role authenticated");
+  await signIn(admin);
+  await assign(other, "reception", "student");
+  const ad = (await state()).banners.find((b) => b.slot === "partner");
+  const saveAd = (b) => val("select tt_save_ad($1)", [JSON.stringify(b)]);
+  await val("select tt_click($1)", [ad.id]);
+  assert.equal((await state()).banners.find((b) => b.id === ad.id).clicks, 1);
+  await saveAd({ ...ad, active: false });
+  const adjust = (action, target, qty, expected = "") =>
+    val("select tt_adjust(gen_random_uuid(),$1,$2,$3,'TEST',$4)", [
+      action,
+      target,
+      qty,
+      expected,
+    ]);
+  await adjust("gift", student, 1);
+  await signIn(student);
+  const beforePair = await state();
+  assert.equal(beforePair.banners.length, 1);
+  assert.equal(beforePair.promotions, null);
+  await assert.rejects(saveAd(ad), /FORBIDDEN/);
+  await assert.rejects(adjust("gift", student, 1), /FORBIDDEN/);
+  await assert.rejects(order("PACK10", "BRINGFRIEND"), /BAD_PROMO/);
+  await assert.rejects(order("COUPLE"), /BAD_PARTNER/);
+  const pair = (code) =>
+    val("select tt_pair_order($1,$2,'leader')", [code, evening]);
+  await assert.rejects(
+    pair(beforePair.currentUser.student_code),
+    /BAD_PARTNER/,
+  );
+  const pairId = await pair(otherCode);
+  assert.equal(await pair(otherCode), pairId);
+  await signIn(admin);
+  await adjust("discount", pairId, 20000, "220000");
+  await assert.rejects(
+    adjust("discount", pairId, 5000, "220000"),
+    /INVALID_CHANGE/,
+  );
+  assert.equal(
+    (await state()).payments.find((p) => p.id === pairId).amount_vnd,
+    200000,
+  );
+  const reviewPair = (amount) =>
+    val("select tt_review_amount($1,true,'PAIR01',$2)", [pairId, amount]);
+  await assert.rejects(reviewPair(220000), /STALE_TOTAL/);
+  await assert.rejects(review(pairId, "PAIR01"), /STALE_TOTAL/);
+  await reviewPair(200000);
+  await reviewPair(200000);
+  const paidPair = (await state()).passes.filter(
+    (p) => p.pair_class === evening,
+  );
+  assert.equal(paidPair.length, 2);
+  await assert.rejects(
+    adjust("bonus", paidPair[0].id, 1, "1"),
+    /INVALID_CHANGE/,
+  );
+  const together = (code) =>
+    val("select tt_checkin($1,$2,'manual')", [code, evening]);
+  await together(otherCode);
+  await together(beforePair.currentUser.student_code);
+  await assert.rejects(together(otherCode), /DUPLICATE_SCAN/);
+  const afterPair = await state();
+  assert.equal(
+    afterPair.passes.filter(
+      (p) => p.pair_class === evening && p.remaining_credits === 0,
+    ).length,
+    2,
+  );
+  for (const p of beforePair.passes)
+    assert.equal(
+      afterPair.passes.find((a) => a.id === p.id).remaining_credits,
+      p.remaining_credits,
+    );
+  const freePass = beforePair.passes.find((p) => p.payment_id === null);
+  await adjust("bonus", freePass.id, 2, "1");
+  await adjust("extend", freePass.id, 3, String(freePass.duration_days));
+  const res = await state();
+  assert.equal(res.adjustments.length, 4);
+  assert.equal(
+    res.passes.find((p) => p.id === freePass.id).remaining_credits,
+    3,
+  );
+  const reordered = {
+    id: res.packages.find((p) => p.code === "PACK20").id,
+    category: "session_pack",
+    credits: 20,
+    durationDays: 240,
+    nameVi: "20 buổi",
+    priceVnd: 1800000,
+    badgeVi: "Test",
+    sortOrder: 1,
+  };
+  await val("select tt_update('package',$1)", [JSON.stringify(reordered)]);
+  assert.equal((await state()).packages[0].badge_vi, "Test");
+  console.log(
+    "PASS: Couple, check-in priority, admin adjustments, ordering, badges and campaign visibility",
+  );
   console.log(
     "PASS: sheets, staff, self check-in, migrations, role isolation, checkout, promos, HMAC, bank matching, retries, manual review, QR, attendance and reporting",
   );

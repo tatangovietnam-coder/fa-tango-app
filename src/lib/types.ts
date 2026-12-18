@@ -69,18 +69,6 @@ export interface PackagePlan {
   sortOrder: number;
 }
 
-export interface PromotionOffer {
-  id: string;
-  code: string;
-  titleVi: string;
-  titleEn: string;
-  discountType: "percent" | "fixed_vnd" | "bonus_session";
-  discountValue: number;
-  minPackageCategory?: PassCategory | "all";
-  validUntil: string;
-  isActive: boolean;
-}
-
 export interface SkillEvaluation {
   id: string;
   date: string;
@@ -95,6 +83,8 @@ export interface SkillEvaluation {
 }
 
 export interface UserPassRecord {
+  pairClass?: string;
+  pairRole?: string;
   userId: string;
   paymentId: string;
   freezeEnd?: string;
@@ -115,6 +105,10 @@ export interface UserPassRecord {
 }
 
 export interface PaymentRecord {
+  partnerCode?: string;
+  pairRole?: string;
+  pairTime?: string;
+  discount?: number;
   accountNo: string;
   bankId: string;
   accountName: string;
@@ -196,3 +190,31 @@ export interface StudentFeedback {
   comment: string;
   createdAt: string;
 }
+export type Campaign = {
+  id: string;
+  revision: string;
+  slot: "hero" | "partner";
+  title: string;
+  tagline: string;
+  link: string | null;
+  active: boolean;
+  begins: string | null;
+  ends: string | null;
+  position: number;
+  custom: boolean;
+  clicks: number;
+};
+export type ChangeKind = "discount" | "bonus" | "extend" | "gift";
+export type Adjustment = {
+  id: string;
+  action: ChangeKind;
+  actorName: string;
+  studentCode: string;
+  fullName: string;
+  reason: string;
+  amount: number;
+  createdAt: string;
+  beforeValue?: string;
+  afterValue?: string;
+  target: string;
+};

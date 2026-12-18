@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import { PairInfo } from "./PackagesPayment";
+import ManualOffers from "./ManualOffers";
+import { BannerManager } from "./Campaigns";
+import { useState } from "react";
 import { PackageEditor } from "./PackageEditor";
-import { Settings2, Tag } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { money, stamp, status } from "@/lib/display";
 import { PaymentRecord } from "@/lib/types";
@@ -12,45 +15,16 @@ export default function AdminPackagesPayments() {
     lang,
     payments,
     vi,
-    promotions,
-    addPromotion,
+
     studioSettings,
     updateStudioSettings,
   } = useApp();
 
-  const [until, setUntil] = useState("");
-  const [subTab, setSubTab] = useState<"approve" | "packages" | "settings">(
-    "approve",
-  );
-  const [promoCode, setPromoCode] = useState("");
-  const [promoTitleVi, setPromoTitleVi] = useState("");
-  const [promoAmount, setPromoAmount] = useState("50000");
-
+  const [subTab, setSubTab] = useState<
+    "approve" | "packages" | "settings" | "offers" | "art"
+  >("approve");
   const [bankDraft, setBankDraft] = useState(studioSettings);
   const [savedBank, setSavedBank] = useState(false);
-
-  const handleAddPromo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!promoCode.trim()) return;
-    if (
-      !(await addPromotion({
-        code: promoCode.trim().toUpperCase(),
-        titleVi:
-          promoTitleVi.trim() ||
-          `Giảm ${Number(promoAmount).toLocaleString("vi-VN")}đ`,
-        titleEn:
-          promoTitleVi.trim() ||
-          `${Number(promoAmount).toLocaleString("vi-VN")} VND Off`,
-        discountType: "fixed_vnd",
-        discountValue: Number(promoAmount) || 50000,
-        validUntil: until,
-        isActive: true,
-      }))
-    )
-      return;
-    setPromoCode("");
-    setPromoTitleVi("");
-  };
 
   return (
     <div className="space-y-4">
@@ -58,12 +32,16 @@ export default function AdminPackagesPayments() {
         {[
           { id: "approve", vi: "Duyệt VietQR", en: "Approve" },
           { id: "packages", vi: "Quản lý gói", en: "Passes" },
+          { id: "offers", vi: "Ưu đãi", en: "Offers" },
+          { id: "art", vi: "Banner", en: "Banners" },
           { id: "settings", vi: "Cài đặt", en: "Settings" },
         ].map((t) => (
           <button
             key={t.id}
             onClick={() =>
-              setSubTab(t.id as "approve" | "packages" | "settings")
+              setSubTab(
+                t.id as "approve" | "packages" | "settings" | "offers" | "art",
+              )
             }
             className={`rounded-xl py-2 text-xs font-bold transition ${
               subTab === t.id
@@ -84,7 +62,7 @@ export default function AdminPackagesPayments() {
             {payments.length}
           </h3>
           {payments.map((o) => (
-            <Review key={o.id} o={o} />
+            <Review key={o.id + o.amountVnd} o={o} />
           ))}
         </div>
       )}
@@ -92,62 +70,11 @@ export default function AdminPackagesPayments() {
       {subTab === "packages" && (
         <div className="space-y-4">
           <PackageEditor />
-          <form
-            onSubmit={handleAddPromo}
-            className="space-y-2 rounded-2xl border border-tango-orange/30 bg-white p-4 dark:border-slate-800 dark:bg-tango-surface"
-          >
-            <h4 className="flex items-center gap-1.5 text-xs font-bold text-tango-orange">
-              <Tag className="h-3.5 w-3.5" />
-              {lang === "vi" ? "Tạo mã khuyến mãi nhanh" : "Create Promo Code"}
-            </h4>
-            <label>
-              Hạn dùng / Valid until
-              <input
-                className="field"
-                required
-                type="date"
-                value={until}
-                onChange={(e) => setUntil(e.target.value)}
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                required
-                value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value)}
-                placeholder="CODE (VD: TET2027)"
-                className="rounded-xl border border-slate-200 bg-tango-ivory px-3 py-2 text-xs uppercase dark:border-slate-700 dark:bg-tango-obsidian"
-              />
-              <input
-                type="number"
-                required
-                min="1"
-                value={promoAmount}
-                onChange={(e) => setPromoAmount(e.target.value)}
-                placeholder="Giảm VND"
-                className="rounded-xl border border-slate-200 bg-tango-ivory px-3 py-2 text-xs dark:border-slate-700 dark:bg-tango-obsidian"
-              />
-            </div>
-            <input
-              value={promoTitleVi}
-              onChange={(e) => setPromoTitleVi(e.target.value)}
-              placeholder="Mô tả ngắn ưu đãi"
-              className="w-full rounded-xl border border-slate-200 bg-tango-ivory px-3 py-2 text-xs dark:border-slate-700 dark:bg-tango-obsidian"
-            />
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-tango-orange py-2 text-xs font-bold text-white"
-            >
-              {lang === "vi" ? "+ Tạo mã ưu đãi" : "+ Add Promo"}
-            </button>
-            <div className="pt-1 text-[11px] text-slate-500">
-              {lang === "vi" ? "Đang hoạt động:" : "Active:"}{" "}
-              {promotions.map((p) => p.code).join(", ")}
-            </div>
-          </form>
         </div>
       )}
 
+      {subTab === "offers" && <ManualOffers />}
+      {subTab === "art" && <BannerManager />}
       {/* 3. STUDIO VIETQR & CECI VENUE SETTINGS */}
       {subTab === "settings" && (
         <div className="space-y-3 rounded-2xl border border-tango-teal/20 bg-white p-4 dark:border-slate-800 dark:bg-tango-surface">
@@ -225,7 +152,7 @@ function Review({ o }: { o: PaymentRecord }) {
       return;
     wait(true);
     try {
-      await review(o.id, accept, ref);
+      await review(o.id, accept, ref, o.amountVnd);
     } catch (e) {
       show((e as Error).message);
     } finally {
@@ -240,6 +167,7 @@ function Review({ o }: { o: PaymentRecord }) {
       <p>
         {vi ? o.packageNameVi : o.packageNameEn} · <b>{money(o.amountVnd)}</b>
       </p>
+      <PairInfo order={o} />
       <p className="muted">
         {o.bankId} {o.accountNo} · {o.transferCode} · {stamp(o.createdAt)}{" "}
         {o.promoCode}

@@ -68,6 +68,9 @@ try {
   ]);
   await checkBrowser();
   console.log("\nPASS: all four local checks completed.");
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
 } finally {
   rmSync(work, { recursive: true, force: true, maxRetries: 3 });
 }
