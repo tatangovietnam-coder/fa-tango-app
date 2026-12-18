@@ -53,7 +53,7 @@ export default function AiConcierge() {
               ? "first_time"
               : intent;
     const recommended =
-      (/couple|đi đôi|bạn nhảy|partner/.test(q)
+      (/couple|vé đôi|2 to tango|đi đôi|bạn nhảy|partner/.test(q)
         ? plans.find((p) => p.code === "COUPLE")
         : null) ??
       plans.find(

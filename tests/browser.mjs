@@ -199,9 +199,15 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
   );
   if (process.env.TANGO_PREVIEW)
     await page.screenshot({ path: process.env.TANGO_PREVIEW + "/guest.png" });
+  const pairTitle = page.locator("[data-plan=COUPLE] h3");
+  const switchLang = page.getByRole("button", { name: "VI / EN" });
+  assert.equal(await pairTitle.innerText(), "Vé đôi");
+  await switchLang.click();
+  assert.equal(await pairTitle.innerText(), "2 to Tango");
+  await switchLang.click();
   await page.locator(".pickPass").click();
   await click("Tôi đi cùng bạn nhảy");
-  await page.locator("dialog h3").filter({ hasText: "Couple" }).waitFor();
+  await page.locator("dialog h3").filter({ hasText: "Vé đôi" }).waitFor();
   await page.keyboard.press("Escape");
   await page.locator(".plan").first().getByRole("button").click();
   for (const [field, value] of Object.entries({

@@ -40,7 +40,7 @@ export default function StudentHome() {
       {userPasses.map((p) => (
         <div key={p.id} className="panel space-y-2">
           <h3>{vi ? p.nameVi : p.nameEn}</h3>
-          {p.pairRole && <b>Couple · {p.pairRole}</b>}
+          {p.pairRole && <b>{vi ? "Vai trò" : "Role"} · {p.pairRole}</b>}
           <p className="accent">
             {status(p.status, vi)} ·{" "}
             {p.remainingCredits === null

@@ -2,10 +2,10 @@
 begin;
 update public.promotions set is_active=false where code in ('TANGOBDAY','BRINGFRIEND');
 insert into public.packages(code,category,name_vi,name_en,credits,duration_days,price_vnd,effective_rate_vnd,validity_vi,validity_en,best_for_vi,best_for_en,sort_order)
-values('COUPLE','single','Couple','Couple',1,1,220000,110000,'Cùng một tối','Same evening','1 Leader + 1 Follower','1 Leader + 1 Follower',7) on conflict(code) do nothing;
+values('COUPLE','single','Vé đôi','2 to Tango',1,1,220000,110000,'Cùng một tối','Same evening','1 Leader + 1 Follower','1 Leader + 1 Follower',7) on conflict(code) do nothing;
 update public.packages set
  sort_order=array_position(array['UNL3M','PACK20','PACK15','PACK10','WALKIN','FIRST80','COUPLE','UNL6M'],code),
- name_vi=case code when 'UNL3M' then 'Không giới hạn 3 tháng' when 'UNL6M' then 'Không giới hạn 6 tháng' when 'WALKIN' then 'Walk-in' when 'FIRST80' then 'Thử lần đầu' when 'COUPLE' then 'Couple' else 'Gói '||credits||' buổi' end,
+ name_vi=case code when 'UNL3M' then 'Không giới hạn 3 tháng' when 'UNL6M' then 'Không giới hạn 6 tháng' when 'WALKIN' then 'Walk-in' when 'FIRST80' then 'Thử lần đầu' when 'COUPLE' then 'Vé đôi' else 'Gói '||credits||' buổi' end,
  badge_vi=case when code='PACK20' then 'Tiện lợi nhất' end,
  badge_en=case when code='PACK20' then 'Most convenient' end,
  is_popular=(code='UNL3M')
