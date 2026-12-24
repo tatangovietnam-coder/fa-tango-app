@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CalendarCheck,
   ExternalLink,
@@ -13,6 +13,7 @@ import {
   Timer,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { supabase as db } from "@/lib/supabase";
 
 const METRONOME_URL =
   "https://muse.ai/s/metronome-tango-xgxj6xrxlxujxvsmg/Kj4ufLyV4kWKYZa_pz7j665_SlliwS8NLlKgexYLwCI";
@@ -28,15 +29,15 @@ interface PracticeRequest {
   kind: RequestKind;
   title: string;
   note: string;
-  link?: string;
+  link?: string | null;
   author: string;
   votes: number;
-  votedByMe?: boolean;
   scheduled?: boolean;
   createdAt: string;
 }
 
-const STORAGE_KEY = "tatango.practice_wishlist.v1";
+const VOTED_STORAGE_KEY = "tatango.practice_wishlist.voted.v1";
+const FALLBACK_STORAGE_KEY = "tatango.practice_wishlist.v1";
 
 const SEED_REQUESTS: PracticeRequest[] = [
   {
@@ -69,10 +70,23 @@ const SEED_REQUESTS: PracticeRequest[] = [
   },
 ];
 
+function formatDateLabel(iso: string, vi: boolean) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(vi ? "vi-VN" : "en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+  });
+}
+
 export default function HomePracticeHub() {
   const { vi, currentUser, role } = useApp();
   const [showMetronome, setShowMetronome] = useState(false);
   const [requests, setRequests] = useState<PracticeRequest[]>(SEED_REQUESTS);
+  const [votedIds, setVotedIds] = useState<string[]>([]);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const [busy, setBusy] = useState(false);
+
   const [kind, setKind] = useState<RequestKind>("technique");
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
@@ -80,73 +94,187 @@ export default function HomePracticeHub() {
   const [filter, setFilter] = useState<"all" | RequestKind>("all");
   const [sentNotice, setSentNotice] = useState(false);
 
+  // Load voted IDs from localStorage
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const vRaw = localStorage.getItem(VOTED_STORAGE_KEY);
+      if (vRaw) {
+        const parsed = JSON.parse(vRaw);
+        if (Array.isArray(parsed)) setVotedIds(parsed);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const saveVotedIds = (next: string[]) => {
+    setVotedIds(next);
+    try {
+      localStorage.setItem(VOTED_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  // Load live Wishlist from Supabase (graceful fallback to localStorage if table not created yet)
+  const loadRequests = useCallback(async () => {
+    if (db) {
+      const { data, error } = await db
+        .from("practice_requests")
+        .select("*")
+        .order("scheduled", { ascending: false })
+        .order("votes", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (!error && data) {
+        setCloudSynced(true);
+        setRequests(
+          data.map((row) => ({
+            id: row.id,
+            kind: row.kind as RequestKind,
+            title: row.title,
+            note: row.note || "",
+            link: row.link,
+            author: row.author_name || "Ta.Tango",
+            votes: row.votes ?? 0,
+            scheduled: Boolean(row.scheduled),
+            createdAt: formatDateLabel(row.created_at, vi),
+          })),
+        );
+        return;
+      }
+    }
+
+    // Fallback to localStorage if Supabase table isn't migrated yet
+    try {
+      const raw = localStorage.getItem(FALLBACK_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) setRequests(parsed);
       }
     } catch {
-      // ignore storage read errors
+      // ignore
     }
-  }, []);
+  }, [vi]);
 
-  const persist = (next: PracticeRequest[]) => {
-    setRequests(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage write errors
-    }
-  };
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
-    const item: PracticeRequest = {
-      id: `req-${Date.now()}`,
-      kind,
-      title: title.trim(),
-      note: note.trim(),
-      link: link.trim() || undefined,
-      author: currentUser?.fullName || (vi ? "Học viên Ta.Tango" : "Ta.Tango Dancer"),
-      votes: 1,
-      votedByMe: true,
-      scheduled: false,
-      createdAt: vi ? "Vừa xong" : "Just now",
-    };
-    persist([item, ...requests]);
-    setTitle("");
-    setNote("");
-    setLink("");
-    setSentNotice(true);
-    setTimeout(() => setSentNotice(false), 2500);
+    if (!title.trim() || busy) return;
+    setBusy(true);
+    const authorName =
+      currentUser?.fullName || (vi ? "Học viên Ta.Tango" : "Ta.Tango Dancer");
+
+    try {
+      if (db && cloudSynced) {
+        const { data, error } = await db.rpc("tt_add_practice_request", {
+          p_kind: kind,
+          p_title: title.trim(),
+          p_note: note.trim(),
+          p_link: link.trim() || null,
+          p_author_name: authorName,
+        });
+        if (!error && data?.id) {
+          saveVotedIds([...votedIds, data.id]);
+          await loadRequests();
+          setTitle("");
+          setNote("");
+          setLink("");
+          setSentNotice(true);
+          setTimeout(() => setSentNotice(false), 2500);
+          return;
+        }
+      }
+
+      // Local fallback
+      const localItem: PracticeRequest = {
+        id: `req-${Date.now()}`,
+        kind,
+        title: title.trim(),
+        note: note.trim(),
+        link: link.trim() || undefined,
+        author: authorName,
+        votes: 1,
+        scheduled: false,
+        createdAt: vi ? "Vừa xong" : "Just now",
+      };
+      const next = [localItem, ...requests];
+      setRequests(next);
+      saveVotedIds([...votedIds, localItem.id]);
+      try {
+        localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      setTitle("");
+      setNote("");
+      setLink("");
+      setSentNotice(true);
+      setTimeout(() => setSentNotice(false), 2500);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const toggleVote = (id: string) => {
-    persist(
-      requests.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              votedByMe: !r.votedByMe,
-              votes: r.votedByMe ? Math.max(0, r.votes - 1) : r.votes + 1,
-            }
-          : r,
-      ),
+  const toggleVote = async (id: string) => {
+    const already = votedIds.includes(id);
+    const delta = already ? -1 : 1;
+    const nextVoted = already
+      ? votedIds.filter((x) => x !== id)
+      : [...votedIds, id];
+    saveVotedIds(nextVoted);
+
+    // Optimistic UI update
+    const nextList = requests.map((r) =>
+      r.id === id ? { ...r, votes: Math.max(0, r.votes + delta) } : r,
     );
+    setRequests(nextList);
+
+    if (db && cloudSynced) {
+      await db.rpc("tt_vote_practice_request", { p_id: id, p_delta: delta });
+      await loadRequests();
+    } else {
+      try {
+        localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(nextList));
+      } catch {
+        // ignore
+      }
+    }
   };
 
-  const toggleScheduled = (id: string) => {
-    persist(
-      requests.map((r) => (r.id === id ? { ...r, scheduled: !r.scheduled } : r)),
+  const toggleScheduled = async (id: string, current: boolean) => {
+    const nextScheduled = !current;
+    const nextList = requests.map((r) =>
+      r.id === id ? { ...r, scheduled: nextScheduled } : r,
     );
+    setRequests(nextList);
+
+    if (db && cloudSynced) {
+      await db.rpc("tt_schedule_practice_request", {
+        p_id: id,
+        p_scheduled: nextScheduled,
+      });
+      await loadRequests();
+    } else {
+      try {
+        localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(nextList));
+      } catch {
+        // ignore
+      }
+    }
   };
 
   const visibleRequests = [...requests]
     .filter((r) => filter === "all" || r.kind === filter)
-    .sort((a, b) => Number(Boolean(b.scheduled)) - Number(Boolean(a.scheduled)) || b.votes - a.votes);
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.scheduled)) - Number(Boolean(a.scheduled)) ||
+        b.votes - a.votes,
+    );
 
   const isStaff = role === "teacher" || role === "admin";
 
@@ -234,7 +362,9 @@ export default function HomePracticeHub() {
               </span>
               <div>
                 <h3 className="text-base font-bold">
-                  {vi ? "Nhạc Practice Exercises (Spotify)" : "Practice Exercises (Spotify)"}
+                  {vi
+                    ? "Nhạc Practice Exercises (Spotify)"
+                    : "Practice Exercises (Spotify)"}
                 </h3>
                 <p className="muted text-xs">
                   {vi
@@ -311,7 +441,10 @@ export default function HomePracticeHub() {
         </div>
 
         {/* Request Form */}
-        <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-[var(--line)] p-4">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-3 rounded-xl border border-[var(--line)] p-4"
+        >
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -380,96 +513,100 @@ export default function HomePracticeHub() {
               </p>
             ) : (
               <span className="muted text-xs">
-                {vi
-                  ? "Mục có nhiều lượt tim nhất sẽ được ưu tiên cho buổi Wednesday Practilonga tới."
-                  : "Top-voted requests are prioritized for upcoming Wednesday Practilongas."}
+                {cloudSynced
+                  ? vi
+                    ? "● Đang đồng bộ trực tiếp với cộng đồng Ta.Tango."
+                    : "● Live synced with the Ta.Tango community."
+                  : vi
+                    ? "Mục có nhiều lượt tim nhất sẽ được ưu tiên cho buổi Wednesday Practilonga tới."
+                    : "Top-voted requests are prioritized for upcoming Wednesday Practilongas."}
               </span>
             )}
-            <button type="submit" className="primary">
+            <button type="submit" disabled={busy} className="primary">
               <Send size={15} />
-              {vi ? "Gửi đề xuất" : "Post Request"}
+              {busy ? "…" : vi ? "Gửi đề xuất" : "Post Request"}
             </button>
           </div>
         </form>
 
         {/* Community Wishlist Items */}
         <div className="space-y-2.5">
-          {visibleRequests.map((req) => (
-            <div
-              key={req.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-3"
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="offerline !px-2 !py-0.5 !text-xs">
-                    {req.kind === "music"
-                      ? vi
-                        ? "🎵 Bản nhạc"
-                        : "🎵 Music"
-                      : vi
-                        ? "💃 Kỹ thuật"
-                        : "💃 Technique"}
-                  </span>
-                  {req.scheduled && (
+          {visibleRequests.map((req) => {
+            const voted = votedIds.includes(req.id);
+            return (
+              <div
+                key={req.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-3"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="offerline !px-2 !py-0.5 !text-xs">
-                      <CalendarCheck size={12} className="mr-1 inline" />
-                      {vi ? "Đã lên lịch Thứ Tư tới" : "Scheduled Next Wed"}
+                      {req.kind === "music"
+                        ? vi
+                          ? "🎵 Bản nhạc"
+                          : "🎵 Music"
+                        : vi
+                          ? "💃 Kỹ thuật"
+                          : "💃 Technique"}
                     </span>
-                  )}
-                  <strong className="text-sm">{req.title}</strong>
+                    {req.scheduled && (
+                      <span className="offerline !px-2 !py-0.5 !text-xs">
+                        <CalendarCheck size={12} className="mr-1 inline" />
+                        {vi ? "Đã lên lịch Thứ Tư tới" : "Scheduled Next Wed"}
+                      </span>
+                    )}
+                    <strong className="text-sm">{req.title}</strong>
+                  </div>
+                  {req.note && <p className="muted text-xs">{req.note}</p>}
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <span className="muted">
+                      {req.author} · {req.createdAt}
+                    </span>
+                    {req.link && (
+                      <a
+                        href={req.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="accent font-semibold underline"
+                      >
+                        {vi ? "Nghe thử" : "Listen"} ↗
+                      </a>
+                    )}
+                  </div>
                 </div>
-                {req.note && <p className="muted text-xs">{req.note}</p>}
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <span className="muted">
-                    {req.author} · {req.createdAt}
-                  </span>
-                  {req.link && (
-                    <a
-                      href={req.link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="accent font-semibold underline"
-                    >
-                      {vi ? "Nghe thử" : "Listen"} ↗
-                    </a>
-                  )}
-                </div>
-              </div>
 
-              <div className="flex items-center gap-2">
-                {isStaff && (
+                <div className="flex items-center gap-2">
+                  {isStaff && (
+                    <button
+                      type="button"
+                      onClick={() => void toggleScheduled(req.id, Boolean(req.scheduled))}
+                      className="outlineBtn !px-3 !py-1.5 !text-xs"
+                    >
+                      <CalendarCheck size={14} />
+                      {req.scheduled
+                        ? vi
+                          ? "Bỏ lịch"
+                          : "Unschedule"
+                        : vi
+                          ? "Chọn cho T4"
+                          : "Pick for Wed"}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => toggleScheduled(req.id)}
-                    className="outlineBtn !px-3 !py-1.5 !text-xs"
+                    onClick={() => void toggleVote(req.id)}
+                    className={
+                      (voted ? "primary" : "outlineBtn") +
+                      " !px-3 !py-1.5 !text-xs"
+                    }
                   >
-                    <CalendarCheck size={14} />
-                    {req.scheduled
-                      ? vi
-                        ? "Bỏ lịch"
-                        : "Unschedule"
-                      : vi
-                        ? "Chọn cho T4"
-                        : "Pick for Wed"}
+                    <Heart size={14} fill={voted ? "currentColor" : "none"} />
+                    {req.votes}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => toggleVote(req.id)}
-                  className={
-                    (req.votedByMe ? "primary" : "outlineBtn") +
-                    " !px-3 !py-1.5 !text-xs"
-                  }
-                >
-                  <Heart
-                    size={14}
-                    fill={req.votedByMe ? "currentColor" : "none"}
-                  />
-                  {req.votes}
-                </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </article>
     </section>
