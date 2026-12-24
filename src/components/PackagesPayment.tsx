@@ -17,6 +17,7 @@ import type { PackagePlan } from "@/lib/types";
 import { money, status, stamp } from "@/lib/display";
 import Dialog from "./Dialog";
 import { CampaignStrip } from "./Campaigns";
+import HomePracticeHub from "./HomePracticeHub";
 const name = (p: PackagePlan, vi: boolean) => (vi ? p.nameVi : p.nameEn);
 function CopyCode({ code }: { code: string }) {
   const [copied, set] = useState(false);
@@ -573,6 +574,7 @@ export default function PackagesPayment() {
           </p>
         )}
       </section>
+      <HomePracticeHub />
       {plan && <Checkout key={plan.id} plan={plan} close={() => pick(null)} />}
     </>
   );

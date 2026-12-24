@@ -102,6 +102,9 @@ export default function MobileShell() {
             <button onClick={() => jump("offers")}>
               {vi ? "Đối tác" : "Partners"}
             </button>
+            <button onClick={() => jump("practice")}>
+              {vi ? "Luyện tập" : "Practice"}
+            </button>
             <button
               className="flex items-center gap-1.5"
               onClick={() => setConciergeOpen(true)}

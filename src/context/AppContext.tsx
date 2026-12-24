@@ -70,7 +70,7 @@ const initial: Studio = {
   studentFeedbacks: [],
   packages: SEED_PACKAGES,
   studioSettings: {
-    studioName: "Ta.Tango",
+    studioName: "Ta.Tango — Wednesday Practilonga",
     venueName: "CECI Dance Studio",
     venueAddress: "CECI",
     bankId: "",
@@ -306,12 +306,16 @@ function useStudio() {
     };
   }, [refresh, pending, identity, studio.currentUser?.role]);
   const authenticate = async (
-    email: string,
+    identifier: string,
     password: string,
     signup?: Signup,
   ) => {
     if (!db) return "Supabase chưa được cấu hình.";
-    const creds = { email: email.trim().toLowerCase(), password };
+    const raw = identifier.trim().toLowerCase();
+    const email = raw.includes("@")
+      ? raw
+      : raw.replace(/\D/g, "") + "@phone.tatango.vn";
+    const creds = { email, password };
     if (signup) {
       const { data, error } = await db.functions.invoke("ta-register", {
         body: { ...creds, ...signup },
@@ -320,8 +324,8 @@ function useStudio() {
         const status = error?.context?.status;
         if (status === 409)
           return vi
-            ? "Email đã có tài khoản. Hãy chọn Đăng nhập."
-            : "Already registered. Please sign in.";
+            ? "Số điện thoại đã có tài khoản. Hãy chọn Đăng nhập."
+            : "Phone already registered. Please sign in.";
         if (status === 429)
           return vi
             ? "Quá nhiều yêu cầu. Hãy thử lại sau 10 phút."
@@ -332,8 +336,8 @@ function useStudio() {
             : "Use at least 8 characters and up to 72 bytes.";
         if (status === 400)
           return vi
-            ? "Kiểm tra email, họ tên, số điện thoại và ngày sinh."
-            : "Check email, name, phone and birthday.";
+            ? "Kiểm tra họ tên, số điện thoại và ngày sinh."
+            : "Check name, phone and birthday.";
         return vi
           ? "Chưa thể tạo tài khoản. Hãy kiểm tra kết nối rồi thử lại."
           : "Registration unavailable. Check your connection and retry.";
@@ -356,8 +360,8 @@ function useStudio() {
           ? "Tài khoản cũ chưa kích hoạt. Vui lòng liên hệ Ta.Tango."
           : "Contact Ta.Tango to activate this existing account.";
       return vi
-        ? "Chưa đăng nhập được. Hãy kiểm tra email và mật khẩu."
-        : "Please check your email and password.";
+        ? "Chưa đăng nhập được. Hãy kiểm tra số điện thoại và mật khẩu."
+        : "Please check your phone number and password.";
     }
     showAuth(false);
     return "";

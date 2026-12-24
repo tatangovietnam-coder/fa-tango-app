@@ -49,10 +49,12 @@ export default function AuthModal() {
           if (busy) return;
           const f = new FormData(e.currentTarget),
             get = (k: string) => String(f.get(k) || "");
+          const rawPhone = get("phone").trim();
+          const cleanPhone = rawPhone.replace(/[\s.-]/g, "");
           const info = {
             fullName: get("name").trim(),
             birthday: birthMonth + "-" + birthDay,
-            phone: get("phone").replace(/[\s.-]/g, ""),
+            phone: cleanPhone,
           };
           if (
             register &&
@@ -67,13 +69,19 @@ export default function AuthModal() {
                 ? "Kiểm tra họ tên, số điện thoại và ngày sinh."
                 : "Check your name, phone and birthday.",
             );
+          if (!register && !rawPhone)
+            return setNotice(
+              vi
+                ? "Vui lòng nhập số điện thoại."
+                : "Please enter your phone number.",
+            );
           show(false);
           setBusy(true);
           setNotice("");
           try {
             setNotice(
               await authenticate(
-                get("email"),
+                register ? info.phone : rawPhone,
                 get("password"),
                 register ? info : undefined,
               ),
@@ -98,79 +106,73 @@ export default function AuthModal() {
           </label>
         )}
         <label>
-          Email
+          {register
+            ? vi
+              ? "Số điện thoại"
+              : "Phone number"
+            : vi
+              ? "Số điện thoại (hoặc Email)"
+              : "Phone number (or Email)"}
           <input
-            type="email"
-            name="email"
+            type={register ? "tel" : "text"}
             required
-            autoComplete="email"
-            placeholder="email@example.com"
+            autoComplete={register ? "tel" : "username"}
+            name="phone"
+            placeholder={register ? "09xx xxx xxx" : "09xx xxx xxx"}
           />
         </label>
         {register && (
-          <>
-            <label>
-              {vi ? "Số điện thoại" : "Phone number"}
-              <input
-                type="tel"
+          <fieldset>
+            <legend className="font-bold">
+              {vi ? "Ngày sinh" : "Birthday"}
+            </legend>
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                aria-label={vi ? "Ngày" : "Day"}
+                className="field"
+                name="birthDay"
+                autoComplete="bday-day"
                 required
-                autoComplete="tel"
-                name="phone"
-                placeholder="09xx xxx xxx"
-              />
-            </label>
-            <fieldset>
-              <legend className="font-bold">
-                {vi ? "Ngày sinh" : "Birthday"}
-              </legend>
-              <div className="grid grid-cols-2 gap-3">
-                <select
-                  aria-label={vi ? "Ngày" : "Day"}
-                  className="field"
-                  name="birthDay"
-                  autoComplete="bday-day"
-                  required
-                  value={birthDay}
-                  onChange={(e) => setDay(e.target.value)}
-                >
-                  <option value="">{vi ? "Ngày" : "Day"}</option>
-                  {Array.from({ length: limit }, (_, i) =>
-                    String(i + 1).padStart(2, "0"),
-                  ).map((d) => (
-                    <option key={d}>{d}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label={vi ? "Tháng" : "Month"}
-                  className="field"
-                  name="birthMonth"
-                  autoComplete="bday-month"
-                  required
-                  value={birthMonth}
-                  onChange={(e) => {
-                    const m = e.target.value;
-                    setMonth(m);
-                    if (
-                      Number(birthDay) >
-                      ([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
-                        Number(m) - 1
-                      ] ?? 31)
-                    )
-                      setDay("");
-                  }}
-                >
-                  <option value="">{vi ? "Tháng" : "Month"}</option>
-                  {Array.from({ length: 12 }, (_, i) =>
-                    String(i + 1).padStart(2, "0"),
-                  ).map((m) => (
-                    <option key={m} value={m}>
-                      {vi ? "Tháng " + m : m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </fieldset>
-          </>
+                value={birthDay}
+                onChange={(e) => setDay(e.target.value)}
+              >
+                <option value="">{vi ? "Ngày" : "Day"}</option>
+                {Array.from({ length: limit }, (_, i) =>
+                  String(i + 1).padStart(2, "0"),
+                ).map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+              <select
+                aria-label={vi ? "Tháng" : "Month"}
+                className="field"
+                name="birthMonth"
+                autoComplete="bday-month"
+                required
+                value={birthMonth}
+                onChange={(e) => {
+                  const m = e.target.value;
+                  setMonth(m);
+                  if (
+                    Number(birthDay) >
+                    ([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
+                      Number(m) - 1
+                    ] ?? 31)
+                  )
+                    setDay("");
+                }}
+              >
+                <option value="">{vi ? "Tháng" : "Month"}</option>
+                {Array.from({ length: 12 }, (_, i) =>
+                  String(i + 1).padStart(2, "0"),
+                ).map((m) => (
+                  <option key={m} value={m}>
+                    {vi ? "Tháng " + m : m}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </fieldset>
         )}
         <label>
           {vi ? "Mật khẩu" : "Password"}
